@@ -1,1 +1,1 @@
-to map server as folder => net use Z: \\sshfs\<username>@<server ip>
+to map server as folder => ```net use Z: \\sshfs\<username>@<server ip>```
