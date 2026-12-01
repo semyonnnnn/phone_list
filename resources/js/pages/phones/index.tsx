@@ -164,14 +164,15 @@ function PhonesContent({
                             </button>
                         </div>
                     }
-                    <button
-                        type="button"
-                        onClick={handleDownload}
-                        className="inline-flex items-center justify-center h-9 px-4 text-[1.05rem] leading-none bg-[#e5e5e5] text-[#000] border border-black cursor-pointer font-bold hover:bg-[#d5d5d5] mr-3"
-                        style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                    >
-                        Скачать
-                    </button>
+                    {departments.length > 0 &&
+                        <button
+                            type="button"
+                            onClick={handleDownload}
+                            className="inline-flex items-center justify-center h-9 px-4 text-[1.05rem] leading-none bg-[#e5e5e5] text-black border border-black cursor-pointer font-bold hover:bg-[#d5d5d5] mr-3"
+                            style={{ fontFamily: '"Courier New", Courier, monospace' }}
+                        >
+                            Скачать
+                        </button>}
                     {auth.is_authenticated ?
                         (<Link
                             href={route('logout')}
@@ -201,13 +202,25 @@ function PhonesContent({
 
             <main className="space-y-6">
                 {isDatabaseEmpty ? (
-                    <div className="border-2 border-[#888] p-8 text-center bg-black/90 shadow-[6px_6px_0px_rgba(255,255,255,0.15)] text-[#f0f0f0]">
-                        <div className="text-[1.25rem] font-bold tracking-wider uppercase mb-2 text-[#ffcc00]">
-                            [!]  Справочник пуст!
+                    <div className="border-2 h-[85vh] border-[#888] p-8 text-center bg-black/90 shadow-[6px_6px_0px_rgba(255,255,255,0.15)] text-[#f0f0f0] flex gap-10 flex-col items-center justify-center">
+                        <div>
+                            <div className="text-[1.25rem] font-bold tracking-wider uppercase mb-2 text-[#ffcc00]">
+                                [!]  Справочник пуст!
+                            </div>
+                            <div className="text-[1.1rem] text-[#aaa]">
+                                Загрузите файл через панель администратора!
+                            </div>
                         </div>
-                        <div className="text-[1.1rem] text-[#aaa]">
-                            Загрузите файл через панель администратора!
-                        </div>
+                        <Link
+                            href={route('login')}
+                            className="inline-flex items-center justify-center h-9 px-6 text-[1.05rem] leading-none bg-white text-black cursor-pointer font-bold hover:bg-[#bbb] transition-colors text-center no-underline"
+                            style={{
+                                fontFamily: '"Courier New", Courier, monospace',
+                                clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))'
+                            }}
+                        >
+                            Войти
+                        </Link>
                     </div>
                 ) : (
                     <>

@@ -11,6 +11,7 @@ use RuntimeException;
 use App\Repositories\PhoneRepository;
 use App\Repositories\DepartmentRepository;
 use App\Models\Department;
+use App\Models\Phone;
 
 class PhoneService
 {
@@ -196,7 +197,7 @@ class PhoneService
                 $takenInPayload = isset($seenPhoneExt[$pairKey]);
                 $seenPhoneExt[$pairKey] = true;
 
-                $existsInDb = \App\Models\Phone::where('phone', $phone)
+                $existsInDb = Phone::where('phone', $phone)
                     ->when(
                         $extension === '',
                         fn($q) => $q->whereNull('extension'),
@@ -266,6 +267,36 @@ class PhoneService
                 $this->phoneRepository->setBoss($bossId);
             }
         });
+    }
+
+    public function getExport()
+    {
+        return Phone::query()
+            ->join('departments', 'departments.id', '=', 'phones.department_id')
+            ->select(
+                'phones.*',
+                'departments.name as group',
+                'departments.id as department_id',   // grouping key for Python
+                'departments.territory as territory' // 'ekb' / 'krg', used to tell same-named departments apart
+            )
+            ->orderBy('phones.id') // stable row order inside each table
+            ->get()
+            ->map(function ($phone) {
+                return [
+                    'department_id' => $phone->department_id,
+                    'territory'     => $phone->territory,
+                    'group'         => $phone->group,
+                    'person'        => $phone->person,
+                    'extension'     => $phone->extension,
+                    'phone'         => $phone->phone,
+                    'cabinet'       => $phone->cabinet ?? '',
+                    'ip'            => $phone->ip ?? '',
+                    'isBoss'        => (bool) ($phone->is_boss ?? $phone->isBoss),
+                    'isMiniBoss'    => (bool) ($phone->is_miniboss ?? $phone->isMiniBoss),
+                    'position'      => $phone->position ?? '',
+                    'comment'       => $phone->comment ?? '',
+                ];
+            });
     }
 
 

@@ -27,34 +27,13 @@ class FileController extends Controller
         return redirect()->back()->with('success', 'Файл успешно обработан и база данных синхронизирована.');
     }
 
-    public function download()
+    public function download(PhoneService $s)
     {
-        $phones = Phone::query()
-            ->join('departments', 'departments.id', '=', 'phones.department_id')
-            ->select(
-                'phones.*',
-                'departments.name as group',
-                'departments.id as department_id',   // grouping key for Python
-                'departments.territory as territory' // 'ekb' / 'krg', used to tell same-named departments apart
-            )
-            ->orderBy('phones.id') // stable row order inside each table
-            ->get()
-            ->map(function ($phone) {
-                return [
-                    'department_id' => $phone->department_id,
-                    'territory'     => $phone->territory,
-                    'group'         => $phone->group,
-                    'person'        => $phone->person,
-                    'extension'     => $phone->extension,
-                    'phone'         => $phone->phone,
-                    'cabinet'       => $phone->cabinet ?? '',
-                    'ip'            => $phone->ip ?? '',
-                    'isBoss'        => (bool) ($phone->is_boss ?? $phone->isBoss),
-                    'isMiniBoss'    => (bool) ($phone->is_miniboss ?? $phone->isMiniBoss),
-                    'position'      => $phone->position ?? '',
-                    'comment'       => $phone->comment ?? '',
-                ];
-            });
+        $phones = $s->getExport();
+
+        if ($phones->isEmpty()) {
+            return redirect('/');
+        }
 
         $response = Http::timeout(30)->post('http://python:5000/files/download', [
             'phones' => $phones->toArray(),
