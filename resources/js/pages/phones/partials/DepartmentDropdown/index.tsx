@@ -64,7 +64,7 @@ export default function DepartmentDropdown({
 
             {isOpen && (
                 <div
-                    className="absolute left-1/2 -translate-x-1/2 w-[500px] max-w-[90vw] mt-1 border border-black shadow-[4px_4px_0px_rgba(0,0,0,0.4)] z-50 max-h-[80vh] overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[#1c1c1c] [&::-webkit-scrollbar-thumb]:bg-[#667]"
+                    className="absolute left-1/2 -translate-x-1/2 w-fit max-w-[90vw] mt-1 border border-black shadow-[4px_4px_0px_rgba(0,0,0,0.4)] z-50 max-h-[80vh] overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[#1c1c1c] [&::-webkit-scrollbar-thumb]:bg-[#667]"
                     style={{
                         background: '#1c1c1c',
                         fontFamily: '"Courier New", Courier, monospace',

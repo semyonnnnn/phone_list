@@ -6,12 +6,9 @@ type Props = Omit<GroupNameInputProps, 'departmentNameWidth'>;
 export function GroupNameInput({ value, onCommit, onKeyDown, onBlur }: Props) {
     const [local, setLocal] = useState(value ?? '');
 
-    // Last value sent to the parent. This distinguishes our own updates
-    // from external changes such as Cancel or new server data.
     const lastSent = useRef(value ?? '');
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    // Pull external changes without overwriting newer local typing.
     useEffect(() => {
         const incoming = value ?? '';
 
