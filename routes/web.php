@@ -6,19 +6,23 @@ use App\Http\Controllers\PhoneController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\VersionController;
 
 // Publicly accessible main view
 Route::get('/', [PhoneController::class, 'index'])->name('phones.index');
 
 // Dedicated Login Routes
-Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-Route::post('/login', [AuthenticatedSessionController::class, 'store']);
-Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+Route::middleware(['guest'])->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+});
 
 Route::get('/files/download', [FileController::class, 'download'])->name('files.download');
 
 // Protected REST API routes for table operations (requires authentication)
 Route::middleware(['auth'])->group(function () {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
     Route::put('/phones', [PhoneController::class, 'update'])->name('phones.update');
     Route::post('/phones', [PhoneController::class, 'store'])->name('phones.store');
     Route::delete('/phones/{id}', [PhoneController::class, 'destroy'])->name('phones.destroy');
@@ -29,4 +33,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/department/update', [DepartmentController::class, 'update'])->name('department.update');
     Route::post('/departments/create', [DepartmentController::class, 'store'])->name('departments.store');
     Route::delete('/departments/{id}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
+
+    Route::get('/versions', [VersionController::class, 'index'])->name('versions.index');
 });

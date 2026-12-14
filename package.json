@@ -22,6 +22,10 @@
         "typescript-eslint": "^8.23.0"
     },
     "dependencies": {
+        "@fortawesome/fontawesome-common-types": "file:fortawesome-fontawesome-common-types-7.2.0.tgz",
+        "@fortawesome/fontawesome-svg-core": "file:fortawesome-fontawesome-svg-core-7.2.0.tgz",
+        "@fortawesome/free-regular-svg-icons": "file:fortawesome-free-regular-svg-icons-7.2.0.tgz",
+        "@fortawesome/free-solid-svg-icons": "file:fortawesome-free-solid-svg-icons-7.2.0.tgz",
         "@headlessui/react": "^2.2.0",
         "@inertiajs/react": "^2.0.0",
         "@radix-ui/react-avatar": "^1.1.3",
