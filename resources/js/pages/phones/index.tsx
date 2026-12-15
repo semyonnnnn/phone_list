@@ -6,14 +6,14 @@ import DepCard from '@/pages/phones/partials/DepCard';
 import { PopUp } from '@/pages/phones/partials/PopUp';
 import DepartmentDropdown from '@/pages/phones/partials/DepartmentDropdown';
 import { usePhoneDirectory } from '@/pages/phones/usePhoneDirectory';
-import { DepartmentOption, PageProps } from '@/pages/phones/types';
+import { DepartmentOption, PhonePageProps } from '@/pages/phones/types';
 import { Pagination } from '@/components/Pagination';
 import { PhoneProvider } from '@/pages/phones/context/PhonesContext';
 import { AddDepartmentModal } from "@/pages/phones/partials/AddDepartmentModal";
 import { AddPersonModal } from '@/pages/phones/partials/AddPersonModal';
 import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
 
-export default function Index(props: PageProps) {
+export default function Index(props: PhonePageProps) {
     return (
         <PhoneProvider
             initialTerritory={props.filters?.territory ?? 'all'}>
@@ -32,7 +32,7 @@ function PhonesContent({
     filters,
     flash,
     territories,
-}: PageProps) {
+}: PhonePageProps) {
     const {
         data,
         searchQuery,
@@ -107,46 +107,10 @@ function PhonesContent({
         </>
     );
 
-    const rightActions = (
-        <>
-            {auth.is_authenticated && (
-                <div className="flex items-center gap-1.5">
-                    {/* <VersionsButton className='text-white self-stretch' /> */}
-                    <button
-                        type="button"
-                        onClick={() => handleTerritoryUpload('ekb')}
-                        className="inline-flex items-center justify-center gap-2 h-9 px-4 text-[1.05rem] leading-none bg-black text-[#f5f5f5] border border-black cursor-pointer font-bold hover:bg-[#222]"
-                        style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                    >
-                        <span>ЕКБ</span>
-                        <UploadIcon className="w-4 h-4 shrink-0" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleTerritoryUpload('krg')}
-                        className="inline-flex items-center justify-center gap-2 h-9 px-4 text-[1.05rem] leading-none bg-black text-[#f5f5f5] border border-black cursor-pointer font-bold hover:bg-[#222]"
-                        style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                    >
-                        <span>КРГ</span>
-                        <UploadIcon className="w-4 h-4 shrink-0" />
-                    </button>
-                </div>
-            )}
-            {departments.length > 0 && (
-                <button
-                    type="button"
-                    onClick={handleDownload}
-                    className="inline-flex items-center justify-center h-9 px-4 text-[1.05rem] leading-none bg-[#e5e5e5] text-black border border-black cursor-pointer font-bold hover:bg-[#d5d5d5] mr-3"
-                    style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                >
-                    Скачать
-                </button>
-            )}
-        </>
-    );
+
 
     return (
-        <AppLayout leftControls={leftControls} rightActions={rightActions}>
+        <AppLayout leftControls={leftControls}>
             <Head title="Справочник" />
 
             <input

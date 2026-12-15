@@ -2,14 +2,15 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 ////////////////////////////////////////////////////////////
 import { usePhoneContext } from '@/pages/phones/context/PhonesContext';
-import { DeleteTarget, Department, DepartmentOption, PageProps, PaginationLink, PhoneForm, PhoneRecord } from '@/pages/phones/types';
+import { PaginationLink } from "@/types";
+import { DeleteTarget, Department, DepartmentOption, PhonePageProps, PhoneForm, PhoneRecord } from '@/pages/phones/types';
 import { DEFAULT_TERRITORY, TerritoryKey } from '@/types';
 
 export function usePhoneDirectory(
-    filters: PageProps['filters'],
-    flash: PageProps['flash'],
+    filters: PhonePageProps['filters'],
+    flash: PhonePageProps['flash'],
     departments: Department[],
-    allGroups?: PageProps['allGroups'],
+    allGroups?: PhonePageProps['allGroups'],
     totalDatabaseCount?: number,
     pagination?: {
         current_page: number;
@@ -333,7 +334,7 @@ export function usePhoneDirectory(
         };
     }, [data.departments]);
 
-    
+
 
     const isDatabaseEmpty = (totalDatabaseCount ?? 0) === 0;
     const isSearchActive = Boolean(filters?.search && filters.search.trim() !== '');

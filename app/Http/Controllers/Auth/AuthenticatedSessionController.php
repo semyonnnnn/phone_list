@@ -33,7 +33,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('phones.index', absolute: false));
+        return redirect()->route('phones.index');
     }
 
     /**

@@ -1,10 +1,7 @@
 # MAKE
-
 - versions:
-    a. button:
-        1. render icon conditionally
-        2. href on button changes depending on where i am
-    b. page
+    b. page [visuals]
+        4. header -> create right actions component <HeaderRightActions />
     c. decide how many versions
     d. how to store different versions
     e. how versions behave when file is uploaded

@@ -64,9 +64,7 @@ class PhoneRepository
         return Phone::count();
     }
 
-    /**
-     * One page of phones, each with its department name available as `group`.
-     */
+
     public function paginate(?string $search, ?string $department, ?string $territory, int $perPage): LengthAwarePaginator
     {
         $isAuthenticated = Auth::check();

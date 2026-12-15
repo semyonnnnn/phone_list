@@ -1,4 +1,4 @@
-import { GlobalTerritoryKey, TerritoryKey } from '@/types';
+import { GlobalTerritoryKey, PageProps, TerritoryKey } from '@/types';
 import { DepartmentGroup } from './partials/DepCard/types';
 import { DepartmentValue } from './partials/DepartmentDropdown/types';
 
@@ -27,39 +27,16 @@ export interface DepartmentOption {
     value: DepartmentValue;
 }
 
-export interface PaginationLink {
-    url: string | null;
-    label: string;
-    active: boolean;
-}
 
-export interface PageProps {
-    auth: {
-        is_authenticated: boolean;
-        user_id?: number | null;
-    };
+export interface PhonePageProps extends PageProps {
     departments: Department[];
-    flash?: {
-        success?: {
-            message: string;
-            id: number;
-        };
-        error?: string;
-    };
     allGroups?: DepartmentValue[];
     totalDatabaseCount?: number;
-    pagination?: {
-        current_page: number;
-        last_page: number;
-        links: PaginationLink[];
-        total: number;
-    };
     filters?: {
         search?: string;
         department?: string;
         territory?: GlobalTerritoryKey;
     };
-    [key: string]: any;
 }
 
 // Form shape for useForm<PhoneForm>. Without this export, `data` in the hook
