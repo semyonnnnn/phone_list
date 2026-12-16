@@ -153,4 +153,23 @@ class PhoneRepository
         Phone::where('department_id', $departmentId)->update(['isBoss' => false]);
         Phone::whereKey($bossId)->update(['isBoss' => true]);
     }
+
+
+    public function syncForVersion(array $phoneRows, int $versionId): void
+    {
+        foreach ($phoneRows as $row) {
+            Phone::updateOrCreate(
+                [
+                    'version_id' => $versionId,
+                    'phone'      => $row['phone'],
+                    'extension'  => $row['extension'],
+                ],
+                [
+                    'department_id' => $row['department_id'],
+                    'person'        => $row['person'],
+                    'file_id'       => $row['file_id'],
+                ]
+            );
+        }
+    }
 }

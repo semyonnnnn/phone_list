@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { Form, TerritoryKey, DEFAULT_TERRITORY, TERRITORIES } from "@/types";
 import { HeaderRightActions } from "@/components/custom/HeaderRightActions";
+import { ChangesModal } from "@/components/custom/ChangesModal";
 
 interface VersionsPageProps extends VersionPageProps {
     isDatabaseEmpty: boolean;
@@ -485,7 +486,7 @@ function VersionRow({
 }
 
 export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
-    const { data, setData } = useForm<Form>({
+    const { data, setData, put, processing } = useForm<Form>({
         territory: DEFAULT_TERRITORY,
     });
 
@@ -599,6 +600,22 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
             showDownload={!isDatabaseEmpty}
         />
     );
+
+    const handleSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        put(route('phones.update'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setOriginalDeps(JSON.parse(JSON.stringify(data.departments)));
+            },
+        });
+    };
+
+    const handleCancel = () => {
+        setData('departments', JSON.parse(JSON.stringify(originalDeps)));
+        closePicker();
+        clearErrors();
+    };
 
 
     return (
@@ -773,6 +790,7 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
                     </div>
                 </div>
             )}
+            {/* {hasChanges && auth.is_authenticated && <ChangesModal handleCancel={handleCancel} handleSave={handleSave} processing={processing} />} */}
         </AppLayout>
     );
 }

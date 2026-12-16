@@ -11,12 +11,6 @@ return new class extends Migration
         Schema::create('phones', function (Blueprint $table) {
             $table->id();
 
-            // Was unique(). Plain index now: the same file_id may exist once per territory,
-            // and that uniqueness is enforced in PhoneRepository::sync(), since territory
-            // lives on departments and an index can't span two tables.
-            // I can't see your original line. I assumed nullable because sync() uses
-            // whereNotNull('file_id'). Keep whatever modifiers you had, minus unique().
-
             $table->string('person')->collation('utf8mb4_unicode_ci');
             $table->string('extension')->nullable();
             $table->string('phone');
@@ -28,15 +22,16 @@ return new class extends Migration
             $table->boolean('isBoss')->default(false);
             $table->boolean('isMiniBoss')->default(false);
             $table->foreignId('department_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('version_id')->constrained()->cascadeOnDelete();
             $table->timestamps();
 
-            $table->unique(['phone', 'extension']);
+            // Only keep the new unique index—no dropUnique() needed when creating a brand-new table!
+            $table->unique(['version_id', 'phone', 'extension']);
         });
     }
 
     public function down(): void
     {
-        // A create migration is undone by dropping the table.
         Schema::dropIfExists('phones');
     }
 };

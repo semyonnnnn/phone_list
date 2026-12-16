@@ -21,6 +21,7 @@ class Phone extends Model
         'isBoss',
         'isMiniBoss',
         'department_id',
+        'version_id',
     ];
 
     protected function casts(): array
@@ -34,5 +35,10 @@ class Phone extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function version(): BelongsTo
+    {
+        return $this->belongsTo(Version::class);
     }
 }

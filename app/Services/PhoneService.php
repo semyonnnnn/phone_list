@@ -12,6 +12,7 @@ use App\Repositories\PhoneRepository;
 use App\Repositories\DepartmentRepository;
 use App\Models\Department;
 use App\Models\Phone;
+use App\Models\Version;
 
 class PhoneService
 {
@@ -66,15 +67,12 @@ class PhoneService
             $file->getClientOriginalName()
         )->post('http://python:5000/files/upload');
 
-        // The service throws instead of returning JSON: building an HTTP response is the controller's job.
-        // The body goes into the message so the controller can pass it along like before.
         if (!$response->successful()) {
             throw new RuntimeException($response->body());
         }
 
         $rows = $response->json('data');
 
-        // Same behavior as before: no 'data' key means do nothing, and especially delete nothing.
         if (!is_array($rows)) {
             return;
         }
@@ -88,8 +86,6 @@ class PhoneService
                 continue;
             }
 
-            // One array per row again, with the group kept next to the person.
-            // That pairing is exactly what the previous version lost by splitting them into two arrays.
             $extension = $this->clean($row['extension'] ?? '');
 
             $cleanRows[] = [
@@ -101,13 +97,11 @@ class PhoneService
             ];
         }
 
-        // One check is enough now. Before, the two arrays always had the same length, so the second check never added anything.
         if ($cleanRows === []) {
             return;
         }
 
-        DB::transaction(function () use ($cleanRows, $territory) {
-            // Step 1: collect distinct, non-empty group names (keyed by name = de-duplication).
+        DB::transaction(function () use ($cleanRows, $territory, $file) {
             $names = [];
             foreach ($cleanRows as $row) {
                 if ($row['group'] !== '') {
@@ -118,7 +112,18 @@ class PhoneService
 
             $departmentIds = $this->departmentRepository->syncByName($names, $territory);
 
-            // Step 2: build the phone rows with the department id looked up by group name.
+            Version::where('territory', $territory)->update(['is_active' => false]);
+
+            $version = Version::create([
+                'territory'         => $territory,
+                'file_name'         => $file->getClientOriginalName(),
+                'comment'           => 'Автоматическая загрузка справочника',
+                'records_count'     => count($cleanRows),
+                'departments_count' => count($names),
+                'is_active'         => true,
+            ]);
+
+            // Step 2: Build phone rows stamped with the brand-new $version->id!
             $phoneRows = [];
             foreach ($cleanRows as $row) {
                 if ($row['group'] === '') {
@@ -126,6 +131,7 @@ class PhoneService
                 }
 
                 $phoneRows[] = [
+                    'version_id'    => $version->id,
                     'department_id' => $departmentIds[$row['group']],
                     'person'        => $row['person'],
                     'extension'     => $row['extension'],
@@ -134,9 +140,10 @@ class PhoneService
                 ];
             }
 
-            $this->phoneRepository->sync($phoneRows, $territory);
+            $this->phoneRepository->syncForVersion($phoneRows, $version->id);
 
-            // Step 3: remove any department in this territory that has no phones referencing it.
+
+
             Department::where('territory', $territory)
                 ->whereNotExists(function ($query) {
                     $query->select(DB::raw(1))
@@ -146,6 +153,7 @@ class PhoneService
                 ->delete();
         });
     }
+
 
     // Takes $validated['departments']. The service never builds an HTTP response;
     // a name clash is thrown as a ValidationException instead.
