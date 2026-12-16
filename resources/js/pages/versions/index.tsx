@@ -11,6 +11,7 @@ import {
     IconPencil,
 } from "@tabler/icons-react";
 import { Form, TerritoryKey, DEFAULT_TERRITORY, TERRITORIES } from "@/types";
+import { HeaderRightActions } from "@/components/custom/HeaderRightActions";
 
 interface VersionsPageProps extends VersionPageProps {
     isDatabaseEmpty: boolean;
@@ -533,6 +534,27 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
         );
     };
 
+
+    const handleDownload = () => {
+        const form = document.createElement('form');
+        form.method = 'GET';
+        form.action = route('files.download');
+        form.style.display = 'none';
+
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
+        if (csrfToken) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '_token';
+            csrfInput.value = csrfToken;
+            form.appendChild(csrfInput);
+        }
+
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
+    };
+
     const handleConfirmDelete = (id: number) => {
         setVersions((prev) => prev.filter((item) => item.id !== id));
     };
@@ -568,8 +590,19 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
         </div>
     );
 
+    const rightActions = (
+        <HeaderRightActions
+            isAuthenticated={auth.is_authenticated}
+            variant="versions"
+            onTerritoryUpload={handleTerritoryUpload}
+            onDownload={handleDownload}
+            showDownload={!isDatabaseEmpty}
+        />
+    );
+
+
     return (
-        <AppLayout leftControls={leftControls}>
+        <AppLayout leftControls={leftControls} rightActions={rightActions}>
             <input
                 type="file"
                 ref={fileInputRef}

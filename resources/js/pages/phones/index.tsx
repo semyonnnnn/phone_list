@@ -12,6 +12,7 @@ import { PhoneProvider } from '@/pages/phones/context/PhonesContext';
 import { AddDepartmentModal } from "@/pages/phones/partials/AddDepartmentModal";
 import { AddPersonModal } from '@/pages/phones/partials/AddPersonModal';
 import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
+import { HeaderRightActions } from '@/components/custom/HeaderRightActions';
 
 export default function Index(props: PhonePageProps) {
     return (
@@ -107,10 +108,21 @@ function PhonesContent({
         </>
     );
 
+    const rightActions = (
+        <HeaderRightActions
+            isAuthenticated={auth.is_authenticated}
+            variant="phones"
+            onTerritoryUpload={handleTerritoryUpload}
+            onDownload={handleDownload}
+            showDownload={departments.length > 0}
+        />
+    );
+
+
 
 
     return (
-        <AppLayout leftControls={leftControls}>
+        <AppLayout leftControls={leftControls} rightActions={rightActions}>
             <Head title="Справочник" />
 
             <input

@@ -2,7 +2,6 @@ import { Link, usePage } from '@inertiajs/react';
 import { ReactNode } from 'react';
 import { UploadIcon } from 'lucide-react';
 import { PAGE_STYLE } from '@/pages/phones/types';
-import { VersionsButton } from '@/components/custom/VersionsButton';
 import { TerritoryKey } from '@/types';
 
 interface AppLayoutProps {
@@ -60,7 +59,6 @@ export default function AppLayout({
                 </div>
 
                 <div className="relative z-10 flex items-center gap-2">
-                    {auth.is_authenticated && <VersionsButton />}
 
                     {auth.is_authenticated && onTerritoryUpload && (
                         <div className="flex items-center gap-1.5">
@@ -85,44 +83,7 @@ export default function AppLayout({
                         </div>
                     )}
 
-                    {showDownload && onDownload && (
-                        <button
-                            type="button"
-                            onClick={onDownload}
-                            className={downloadButtonClass}
-                            style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                        >
-                            Скачать
-                        </button>
-                    )}
-
                     {rightActions}
-
-                    {auth.is_authenticated ? (
-                        <Link
-                            href={route('logout')}
-                            method="post"
-                            as="button"
-                            className="inline-flex items-center justify-center h-9 px-6 text-[1.05rem] leading-none bg-[#333] text-white border border-black cursor-pointer font-bold hover:bg-[#444] transition-colors text-center no-underline"
-                            style={{
-                                fontFamily: '"Courier New", Courier, monospace',
-                                clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))',
-                            }}
-                        >
-                            Выйти
-                        </Link>
-                    ) : (
-                        <Link
-                            href={route('login')}
-                            className="inline-flex items-center justify-center h-9 px-6 text-[1.05rem] leading-none bg-black text-[#f5f5f5] cursor-pointer font-bold hover:bg-[#222] transition-colors text-center no-underline"
-                            style={{
-                                fontFamily: '"Courier New", Courier, monospace',
-                                clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))',
-                            }}
-                        >
-                            Войти
-                        </Link>
-                    )}
                 </div>
             </div>
 

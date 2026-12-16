@@ -1,7 +1,7 @@
 # MAKE
 - versions:
     b. page [visuals]
-        4. header -> create right actions component <HeaderRightActions />
+        5. when changing stuff warning modal should appear
     c. decide how many versions
     d. how to store different versions
     e. how versions behave when file is uploaded
