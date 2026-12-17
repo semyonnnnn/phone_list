@@ -26,8 +26,8 @@ class PhoneService
     // through, exactly as before, so behavior is unchanged.
     public function index(mixed $search, mixed $department, string $territory): array
     {
-
-        $paginated = $this->phoneRepository->paginate($search, $department, $territory, 15);
+        $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
+        $paginated = $this->phoneRepository->paginate($search, $department, $territory, $activeVersionIds, 15);
 
         // The rows arrive already ordered, and groupBy keeps first-appearance order,
         // so the departments come out in the right order without sorting again.
@@ -61,98 +61,31 @@ class PhoneService
 
     public function upload(UploadedFile $file, string $territory): void
     {
-        $response = Http::attach(
-            'file',
-            file_get_contents($file->getRealPath()),
-            $file->getClientOriginalName()
-        )->post('http://python:5000/files/upload');
-
-        if (!$response->successful()) {
-            throw new RuntimeException($response->body());
-        }
-
-        $rows = $response->json('data');
-
-        if (!is_array($rows)) {
-            return;
-        }
-
-        $cleanRows = [];
-
-        foreach ($rows as $row) {
-            $fileId = $this->clean($row['file_id'] ?? '');
-
-            if (empty($fileId)) {
-                continue;
-            }
-
-            $extension = $this->clean($row['extension'] ?? '');
-
-            $cleanRows[] = [
-                'group'     => $this->clean($row['group'] ?? ''),
-                'person'    => $this->clean($row['person'] ?? ''),
-                'extension' => $extension !== '' ? $extension : null,
-                'phone'     => $this->clean($row['phone'] ?? ''),
-                'file_id'   => $fileId,
-            ];
-        }
+        $rawRows = $this->fetchParsedRows($file);
+        $cleanRows = $this->sanitizeRows($rawRows);
 
         if ($cleanRows === []) {
             return;
         }
 
         DB::transaction(function () use ($cleanRows, $territory, $file) {
-            $names = [];
-            foreach ($cleanRows as $row) {
-                if ($row['group'] !== '') {
-                    $names[$row['group']] = $row['group'];
-                }
-            }
-            $names = array_values($names);
+            $departmentNames = collect($cleanRows)->pluck('group')->unique()->values()->all();
+            $departmentIds = $this->departmentRepository->syncByName($departmentNames, $territory);
 
-            $departmentIds = $this->departmentRepository->syncByName($names, $territory);
+            $version = $this->createActiveVersion(
+                territory: $territory,
+                fileName: $file->getClientOriginalName(),
+                recordsCount: count($cleanRows),
+                departmentsCount: count($departmentNames),
+            );
 
-            Version::where('territory', $territory)->update(['is_active' => false]);
-
-            $version = Version::create([
-                'territory'         => $territory,
-                'file_name'         => $file->getClientOriginalName(),
-                'comment'           => 'Автоматическая загрузка справочника',
-                'records_count'     => count($cleanRows),
-                'departments_count' => count($names),
-                'is_active'         => true,
-            ]);
-
-            // Step 2: Build phone rows stamped with the brand-new $version->id!
-            $phoneRows = [];
-            foreach ($cleanRows as $row) {
-                if ($row['group'] === '') {
-                    continue;
-                }
-
-                $phoneRows[] = [
-                    'version_id'    => $version->id,
-                    'department_id' => $departmentIds[$row['group']],
-                    'person'        => $row['person'],
-                    'extension'     => $row['extension'],
-                    'phone'         => $row['phone'],
-                    'file_id'       => $row['file_id'],
-                ];
-            }
+            $phoneRows = $this->mapPhoneRows($cleanRows, $departmentIds, $version->id);
 
             $this->phoneRepository->syncForVersion($phoneRows, $version->id);
-
-
-
-            Department::where('territory', $territory)
-                ->whereNotExists(function ($query) {
-                    $query->select(DB::raw(1))
-                        ->from('phones')
-                        ->whereColumn('phones.department_id', 'departments.id');
-                })
-                ->delete();
+            $this->departmentRepository->deleteOrphaned($territory);
         });
     }
+
 
 
     // Takes $validated['departments']. The service never builds an HTTP response;
@@ -313,5 +246,90 @@ class PhoneService
     {
         // trim() added: the queries no longer call TRIM(), so stray spaces must never reach the database.
         return trim(strip_tags((string) $value));
+    }
+
+    private function fetchParsedRows(UploadedFile $file): array
+    {
+        $response = Http::attach(
+            'file',
+            file_get_contents($file->getRealPath()),
+            $file->getClientOriginalName()
+        )->post('http://python:5000/files/upload');
+
+        if (!$response->successful()) {
+            throw new RuntimeException($response->body());
+        }
+
+        $rows = $response->json('data');
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    private function sanitizeRows(array $rows): array
+    {
+        $cleanRows = [];
+
+        foreach ($rows as $row) {
+            $fileId = $this->clean($row['file_id'] ?? '');
+            $group  = $this->clean($row['group'] ?? '');
+
+            // Skip rows missing either file_id or group upfront so records_count stays accurate!
+            if ($fileId === '' || $group === '') {
+                continue;
+            }
+
+            $extension = $this->clean($row['extension'] ?? '');
+
+            $cleanRows[] = [
+                'group'     => $group,
+                'person'    => $this->clean($row['person'] ?? ''),
+                'extension' => $extension !== '' ? $extension : null,
+                'phone'     => $this->clean($row['phone'] ?? ''),
+                'file_id'   => $fileId,
+            ];
+        }
+
+        return $cleanRows;
+    }
+
+    private function createActiveVersion(
+        string $territory,
+        string $fileName,
+        int $recordsCount,
+        int $departmentsCount
+    ): Version {
+        Version::where('territory', $territory)->update(['is_active' => false]);
+
+        $latestNumber = Version::where('territory', $territory)
+            ->lockForUpdate()
+            ->max('version_number') ?? 0;
+
+        return Version::create([
+            'territory'         => $territory,
+            'version_number'    => $latestNumber + 1,
+            'file_name'         => $fileName,
+            'comment'           => 'Автоматическая загрузка справочника',
+            'records_count'     => $recordsCount,
+            'departments_count' => $departmentsCount,
+            'is_active'         => true,
+        ]);
+    }
+
+    private function mapPhoneRows(array $cleanRows, array $departmentIds, int $versionId): array
+    {
+        $phoneRows = [];
+
+        foreach ($cleanRows as $row) {
+            $phoneRows[] = [
+                'version_id'    => $versionId,
+                'department_id' => $departmentIds[$row['group']],
+                'person'        => $row['person'],
+                'extension'     => $row['extension'],
+                'phone'         => $row['phone'],
+                'file_id'       => $row['file_id'],
+            ];
+        }
+
+        return $phoneRows;
     }
 }

@@ -65,12 +65,16 @@ class PhoneRepository
     }
 
 
-    public function paginate(?string $search, ?string $department, ?string $territory, int $perPage): LengthAwarePaginator
+    public function paginate(?string $search, ?string $department, ?string $territory, array $activeVersionIds, int $perPage): LengthAwarePaginator
     {
         $isAuthenticated = Auth::check();
+        $joinMethod = $isAuthenticated ? 'leftJoin' : 'join';
 
         $query = Department::query()
-            ->{$isAuthenticated ? 'leftJoin' : 'join'}('phones', 'phones.department_id', '=', 'departments.id')
+            ->{$joinMethod}('phones', function ($join) use ($activeVersionIds) {
+                $join->on('phones.department_id', '=', 'departments.id')
+                    ->whereIn('phones.version_id', $activeVersionIds);
+            })
             ->select(
                 'phones.*',
                 'departments.id as department_id',

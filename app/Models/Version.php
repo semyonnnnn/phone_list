@@ -10,6 +10,7 @@ class Version extends Model
 {
     protected $fillable = [
         'territory',
+        'version_number',
         'file_name',
         'comment',
         'records_count',

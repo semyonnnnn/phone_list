@@ -9,6 +9,8 @@
     g. [CURRENT] - make db representation for versions
         2. where versions are stored
         3. how versions differ from each other
+    i. ...
+
 ---
 
 - how many regions per body

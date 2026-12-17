@@ -2,6 +2,8 @@
 
 namespace App\Repositories;
 
+use Illuminate\Support\Facades\DB;
+/////////////////////////////////
 use App\Models\Department;
 use App\Enums\Territory;
 
@@ -88,5 +90,16 @@ class DepartmentRepository
     public function change(int $departmentId, array $group): void
     {
         Department::whereKey($departmentId)->update(['name' => $group['name'], 'territory' => $group['territory']]);
+    }
+
+    public function deleteOrphaned(string $territory): void
+    {
+        Department::where('territory', $territory)
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('phones')
+                    ->whereColumn('phones.department_id', 'departments.id');
+            })
+            ->delete();
     }
 }
