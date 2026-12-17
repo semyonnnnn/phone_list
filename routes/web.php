@@ -35,4 +35,6 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/departments/{id}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
 
     Route::get('/versions', [VersionController::class, 'index'])->name('versions.index');
+    Route::patch('/versions', [VersionController::class, 'update'])->name('versions.update');
+    Route::delete('/versions/{id}', [VersionController::class, 'destroy'])->name('versions.destroy');
 });

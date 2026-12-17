@@ -1,168 +1,73 @@
-import { Link, useForm, router } from "@inertiajs/react";
-import { useRef, useState } from "react";
+import { Link, useForm, router, Head } from "@inertiajs/react";
+import { useEffect, useRef, useState } from "react";
 ////////////////////////////////////////////
 import AppLayout from "@/layouts/app-layout";
 import { VersionPageProps } from "@/pages/versions/types";
-import { UploadIcon, RotateCcw, Download, Trash2, CheckCircle2, FileSpreadsheet } from "lucide-react";
+import {
+    UploadIcon,
+    RotateCcw,
+    Download,
+    Trash2,
+    CheckCircle2,
+    FileSpreadsheet,
+} from "lucide-react";
 import {
     IconX,
     IconTrash,
     IconFlame,
     IconPencil,
 } from "@tabler/icons-react";
-import { Form, TerritoryKey, DEFAULT_TERRITORY, TERRITORIES } from "@/types";
+////////////////////////////////////////////
+import { TerritoryKey, DEFAULT_TERRITORY, TERRITORIES } from "@/types";
 import { HeaderRightActions } from "@/components/custom/HeaderRightActions";
 import { ChangesModal } from "@/components/custom/ChangesModal";
+import { PopUp } from "@/components/custom/PopUp";
+
+export interface VersionItem {
+    id: number;
+    territory: TerritoryKey;
+    version_number: number;
+    file_name: string;
+    comment: string | null;
+    records_count: number;
+    departments_count: number;
+    is_active: boolean;
+    created_at: string | null;
+    updated_at: string | null;
+}
 
 interface VersionsPageProps extends VersionPageProps {
     isDatabaseEmpty: boolean;
+    versions: VersionItem[];
 }
 
-export interface VersionMockItem {
-    id: number;
-    versionNumber: number;
-    territory: TerritoryKey;
-    territoryLabel: string;
-    fileName: string;
-    uploadedAt: string;
-    recordsCount: number;
-    departmentsCount: number;
-    isCurrent: boolean;
-    note: string;
+type VersionCommentsForm = {
+    comments: Record<number, string>;
+};
+
+function formatUploadedAt(isoOrDateString: string | null): { date: string; time: string } {
+    if (!isoOrDateString) {
+        return { date: "—", time: "" };
+    }
+
+    const parsed = new Date(isoOrDateString);
+    if (!Number.isNaN(parsed.getTime())) {
+        const pad = (n: number) => String(n).padStart(2, "0");
+        const date = `${pad(parsed.getDate())}.${pad(parsed.getMonth() + 1)}.${parsed.getFullYear()}`;
+        const time = `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+        return { date, time };
+    }
+
+    const [date = "—", time = ""] = isoOrDateString.split(" ");
+    return { date, time };
 }
-
-const MOCK_VERSIONS: VersionMockItem[] = [
-    // ЕКБ — 5 версий
-    {
-        id: 105,
-        versionNumber: 5,
-        territory: "ekb",
-        territoryLabel: "ЕКБ",
-        fileName: "spravochnik_ekb_15_12_2026.xlsx",
-        uploadedAt: "15.12.2026 14:20",
-        recordsCount: 214,
-        departmentsCount: 14,
-        isCurrent: true,
-        note: "Актуальная выгрузка (добавлен административный отдел)",
-    },
-    {
-        id: 104,
-        versionNumber: 4,
-        territory: "ekb",
-        territoryLabel: "ЕКБ",
-        fileName: "spravochnik_ekb_08_12_2026.xlsx",
-        uploadedAt: "08.12.2026 10:15",
-        recordsCount: 210,
-        departmentsCount: 14,
-        isCurrent: false,
-        note: "Обновление внутренних номеров бухгалтерии",
-    },
-    {
-        id: 103,
-        versionNumber: 3,
-        territory: "ekb",
-        territoryLabel: "ЕКБ",
-        fileName: "spravochnik_ekb_01_12_2026.xlsx",
-        uploadedAt: "01.12.2026 16:48",
-        recordsCount: 208,
-        departmentsCount: 14,
-        isCurrent: false,
-        note: "Корректировка кабинетов руководства",
-    },
-    {
-        id: 102,
-        versionNumber: 2,
-        territory: "ekb",
-        territoryLabel: "ЕКБ",
-        fileName: "spravochnik_ekb_15_11_2026.xlsx",
-        uploadedAt: "15.11.2026 12:30",
-        recordsCount: 202,
-        departmentsCount: 13,
-        isCurrent: false,
-        note: "Добавлены новые сотрудники отдела снабжения",
-    },
-    {
-        id: 101,
-        versionNumber: 1,
-        territory: "ekb",
-        territoryLabel: "ЕКБ",
-        fileName: "spravochnik_ekb_01_11_2026.xlsx",
-        uploadedAt: "01.11.2026 10:00",
-        recordsCount: 198,
-        departmentsCount: 13,
-        isCurrent: false,
-        note: "Первичная загрузка справочника ЕКБ",
-    },
-
-    // КРГ — 5 версий
-    {
-        id: 205,
-        versionNumber: 5,
-        territory: "krg",
-        territoryLabel: "КРГ",
-        fileName: "spravochnik_krg_14_12_2026.xlsx",
-        uploadedAt: "14.12.2026 17:10",
-        recordsCount: 192,
-        departmentsCount: 12,
-        isCurrent: true,
-        note: "Актуальная выгрузка (обновлен график дежурных)",
-    },
-    {
-        id: 204,
-        versionNumber: 4,
-        territory: "krg",
-        territoryLabel: "КРГ",
-        fileName: "spravochnik_krg_10_12_2026.xlsx",
-        uploadedAt: "10.12.2026 11:05",
-        recordsCount: 189,
-        departmentsCount: 12,
-        isCurrent: false,
-        note: "Обновление внутренних добавочных номеров",
-    },
-    {
-        id: 203,
-        versionNumber: 3,
-        territory: "krg",
-        territoryLabel: "КРГ",
-        fileName: "spravochnik_krg_02_12_2026.xlsx",
-        uploadedAt: "02.12.2026 15:40",
-        recordsCount: 187,
-        departmentsCount: 12,
-        isCurrent: false,
-        note: "Изменение номеров диспетчерской службы",
-    },
-    {
-        id: 202,
-        versionNumber: 2,
-        territory: "krg",
-        territoryLabel: "КРГ",
-        fileName: "spravochnik_krg_18_11_2026.xls",
-        uploadedAt: "18.11.2026 09:30",
-        recordsCount: 185,
-        departmentsCount: 12,
-        isCurrent: false,
-        note: "Плановая сверка контактов",
-    },
-    {
-        id: 201,
-        versionNumber: 1,
-        territory: "krg",
-        territoryLabel: "КРГ",
-        fileName: "spravochnik_krg_01_11_2026.xlsx",
-        uploadedAt: "01.11.2026 10:15",
-        recordsCount: 180,
-        departmentsCount: 11,
-        isCurrent: false,
-        note: "Первичная загрузка справочника КРГ",
-    },
-];
 
 function VersionDeleteConfirmModal({
     target,
     onClose,
     onConfirm,
 }: {
-    target: VersionMockItem | null;
+    target: VersionItem | null;
     onClose: () => void;
     onConfirm: (id: number) => void;
 }) {
@@ -172,14 +77,15 @@ function VersionDeleteConfirmModal({
         return null;
     }
 
+    const territoryLabel = TERRITORIES[target.territory] ?? target.territory.toUpperCase();
+    const { date, time } = formatUploadedAt(target.created_at);
+
     const handleConfirmDelete = () => {
         if (processing) return;
         setProcessing(true);
-        setTimeout(() => {
-            onConfirm(target.id);
-            setProcessing(false);
-            onClose();
-        }, 150);
+        onConfirm(target.id);
+        setProcessing(false);
+        onClose();
     };
 
     return (
@@ -195,8 +101,8 @@ function VersionDeleteConfirmModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Декоративные уголки */}
-                <div className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 h-[30px] w-[30px] border-4 border-b-0 border-l-0 border-white" />
-                <div className="pointer-events-none absolute -bottom-2.5 -left-2.5 z-20 h-[30px] w-[30px] border-4 border-t-0 border-r-0 border-red-500 shadow-[-6px_6px_0px_rgba(0,0,0,0.4)]" />
+                <div className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 h-7.5 w-7.5 border-4 border-b-0 border-l-0 border-white" />
+                <div className="pointer-events-none absolute -bottom-2.5 -left-2.5 z-20 h-7.5 w-7.5 border-4 border-t-0 border-r-0 border-red-500 shadow-[-6px_6px_0px_rgba(0,0,0,0.4)]" />
 
                 {/* Основное окно */}
                 <div
@@ -218,12 +124,12 @@ function VersionDeleteConfirmModal({
                                 className="border border-[#ccc] bg-[#f5f5f5] px-3.5 py-1.5 text-[#111]"
                             >
                                 <div className="text-[1.1rem] font-bold tracking-wide">
-                                    Версия № {target.versionNumber}
+                                    Версия № {target.version_number}
                                 </div>
                             </div>
 
                             <div className="inline-flex self-stretch items-center justify-center border border-l-0 border-[#667] bg-[#222]/50 backdrop-blur-[1.8px] px-3 text-base font-bold text-[#ddd] select-none">
-                                {TERRITORIES[target.territory] ?? target.territoryLabel}
+                                {territoryLabel}
                             </div>
                         </div>
 
@@ -252,7 +158,7 @@ function VersionDeleteConfirmModal({
                                     Критическое действие:
                                 </span>
                                 <span>
-                                    {target.isCurrent
+                                    {target.is_active
                                         ? "удаление активной версии"
                                         : "удаление снимка версии"}
                                 </span>
@@ -260,8 +166,8 @@ function VersionDeleteConfirmModal({
                             <div className="mt-3 space-y-1.5">
                                 <p className="text-[1.05rem] leading-snug font-bold text-[#111]">
                                     Вы уверены, что хотите безвозвратно удалить{" "}
-                                    {target.isCurrent ? "активную" : "архивную"} версию №{" "}
-                                    {target.versionNumber} ({target.territoryLabel})?
+                                    {target.is_active ? "активную" : "архивную"} версию №{" "}
+                                    {target.version_number} ({territoryLabel})?
                                 </p>
                             </div>
                         </div>
@@ -273,24 +179,27 @@ function VersionDeleteConfirmModal({
                             </div>
 
                             <div className="space-y-1.5">
-                                {target.note && (
+                                {target.comment && (
                                     <div className="text-[1rem] font-bold text-[#111]">
-                                        {target.note}
+                                        {target.comment}
                                     </div>
                                 )}
                                 <div className="flex items-center gap-2 text-[0.85rem] text-[#555]">
                                     <FileSpreadsheet className="h-4 w-4 shrink-0 text-[#666]" />
-                                    <span className="break-all">{target.fileName}</span>
+                                    <span className="break-all">{target.file_name}</span>
                                 </div>
                                 <div className="text-[0.85rem] text-[#444]">
-                                    Загружен: <strong className="text-black">{target.uploadedAt}</strong>
+                                    Загружен:{" "}
+                                    <strong className="text-black">
+                                        {date} {time}
+                                    </strong>
                                 </div>
                                 <div className="flex items-center gap-2 pt-1">
                                     <span className="border border-black bg-white px-2.5 py-0.5 text-[0.85rem] font-bold text-black">
-                                        {target.recordsCount} чел.
+                                        {target.records_count} чел.
                                     </span>
                                     <span className="border border-[#777] bg-[#e2e2e2] px-2.5 py-0.5 text-[0.85rem] font-bold text-[#333]">
-                                        {target.departmentsCount} отд.
+                                        {target.departments_count} отд.
                                     </span>
                                 </div>
                             </div>
@@ -331,46 +240,50 @@ function VersionDeleteConfirmModal({
 function SharedColGroup() {
     return (
         <colgroup>
-            <col className="w-[62px]" />
-            <col className="w-[74px]" />
+            <col className="w-15.5" />
+            <col className="w-18.5" />
             <col />
-            <col className="w-[140px]" />
-            <col className="w-[130px]" />
-            <col className="w-[125px]" />
-            <col className="w-[235px]" />
+            <col className="w-35" />
+            <col className="w-32.5" />
+            <col className="w-31.25" />
+            <col className="w-50" />
         </colgroup>
     );
 }
 
 function VersionRow({
     item,
+    comment,
     isGroupBoundary,
-    onNoteChange,
+    onCommentChange,
     onRestore,
     onDelete,
 }: {
-    item: VersionMockItem;
+    item: VersionItem;
+    comment: string;
     isGroupBoundary?: boolean;
-    onNoteChange: (id: number, note: string) => void;
-    onRestore: (item: VersionMockItem) => void;
-    onDelete: (item: VersionMockItem) => void;
+    onCommentChange: (id: number, comment: string) => void;
+    onRestore: (item: VersionItem) => void;
+    onDelete: (item: VersionItem) => void;
 }) {
     const isKrg = item.territory === "krg";
+    const territoryLabel = TERRITORIES[item.territory] ?? item.territory.toUpperCase();
+    const { date: created_date, time: created_time } = formatUploadedAt(item.created_at);
+    const { date: updated_date, time: updated_time } = formatUploadedAt(item.updated_at);
 
     return (
         <tr
             className={`last:border-b-0 transition-colors ${isGroupBoundary
                 ? "border-b-2 border-[#777]"
                 : "border-b border-[#bbb]"
-                } ${item.isCurrent
+                } ${item.is_active
                     ? "bg-[#fcf8e3]"
                     : "bg-[#f2f2f2] hover:bg-white"
-                }`}
-        >
+                }`}>
             {/* Номер версии */}
             <td className="py-2 px-2 border-r border-[#ccc] text-center">
                 <span className="inline-block border border-black bg-white px-2 py-0.5 text-[1.1rem] font-bold text-black">
-                    {item.versionNumber}
+                    {item.version_number}
                 </span>
             </td>
 
@@ -382,7 +295,7 @@ function VersionRow({
                         : "bg-[#4a4a4a] text-white border-[#2e2e2e]"
                         }`}
                 >
-                    {item.territoryLabel}
+                    {territoryLabel}
                 </span>
             </td>
 
@@ -391,10 +304,10 @@ function VersionRow({
                 <div className="relative flex items-center border-b border-[#777] focus-within:border-black transition-colors">
                     <input
                         type="text"
-                        value={item.note}
-                        onChange={(e) => onNoteChange(item.id, e.target.value)}
+                        value={comment}
+                        onChange={(e) => onCommentChange(item.id, e.target.value)}
                         placeholder="Добавить примечание..."
-                        aria-label={`Примечание для версии ${item.versionNumber}`}
+                        aria-label={`Примечание для версии ${item.version_number}`}
                         className="w-full pr-7 pl-1 py-0.5 text-[0.98rem] font-bold text-[#111] bg-transparent focus:bg-white/80 focus:outline-none"
                     />
                     <IconPencil
@@ -404,33 +317,43 @@ function VersionRow({
                         className="pointer-events-none absolute right-1.5 shrink-0 text-[#444]"
                     />
                 </div>
-                <div className="flex items-center gap-1.5 text-[0.8rem] text-[#555] mt-1 px-1">
-                    <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-[#666]" />
-                    <span className="truncate">{item.fileName}</span>
+                <div className="flex flex-col justify-start items-start text-[0.8rem] text-[#555] mt-1 px-1">
+                    <div className="flex gap-3">
+                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0 text-[#666]" />
+                        <span className="truncate">{item.file_name}</span>
+                    </div>
+                    <div>
+                        <span className="text-[#555] text-[0.82rem]">{
+                            `создана: ${created_date} ${created_time}`
+                        }</span>
+                    </div>
                 </div>
             </td>
 
             {/* Дата */}
             <td className="py-2 px-2.5 border-r border-[#ccc] text-[0.92rem] font-bold text-[#222]">
-                <div>{item.uploadedAt.split(" ")[0]}</div>
-                <div className="text-[#555] text-[0.82rem]">{item.uploadedAt.split(" ")[1]}</div>
+                <div className="text-[#555] text-[0.82rem]">обновлена:</div>
+                <div>
+                    <div>{updated_date}</div>
+                    <div className="text-[#555] text-[0.82rem]">{updated_time}</div>
+                </div>
             </td>
 
             {/* Счетчики сотрудников и отделов */}
             <td className="py-2 px-2 border-r border-[#ccc] text-center">
-                <div className="inline-flex flex-col gap-1 items-center w-full max-w-[110px]">
+                <div className="inline-flex flex-col gap-1 items-center w-full max-w-27.5">
                     <span className="inline-block w-full border border-black bg-white px-2 py-0.5 text-[0.9rem] font-bold text-black">
-                        {item.recordsCount} чел.
+                        {item.records_count} чел.
                     </span>
                     <span className="inline-block w-full border border-[#999] bg-[#e0e0e0] px-2 py-0.5 text-[0.85rem] font-bold text-[#444]">
-                        {item.departmentsCount} отд.
+                        {item.departments_count} отд.
                     </span>
                 </div>
             </td>
 
             {/* Статус */}
             <td className="py-2 px-2 border-r border-[#ccc] text-center">
-                {item.isCurrent ? (
+                {item.is_active ? (
                     <span className="inline-flex items-center justify-center gap-1 w-full px-1.5 py-1 text-[0.88rem] font-bold bg-[#f3d458] text-[#1a1a1a] border border-[#9e8624]">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         АКТИВНА
@@ -445,22 +368,13 @@ function VersionRow({
             {/* Действия */}
             <td className="py-2 px-2.5 text-right whitespace-nowrap">
                 <div className="inline-flex items-center justify-end gap-1.5">
-                    {item.isCurrent && (
+                    {item.is_active && (
                         <span className="mr-1 text-[0.82rem] font-bold text-[#666] select-none">
-                            [в работе]
+                            [версия в работе]
                         </span>
                     )}
 
-                    <button
-                        type="button"
-                        title="Скачать файл"
-                        onClick={() => alert(`Скачивание ${item.fileName}`)}
-                        className="inline-flex items-center justify-center h-8 w-8 shrink-0 text-[0.9rem] font-bold bg-white text-black border border-black cursor-pointer hover:bg-[#222] hover:text-white transition-colors"
-                    >
-                        <Download className="w-4 h-4" />
-                    </button>
-
-                    {!item.isCurrent && (
+                    {!item.is_active && (
                         <button
                             type="button"
                             onClick={() => onRestore(item)}
@@ -485,18 +399,82 @@ function VersionRow({
     );
 }
 
-export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
-    const { data, setData, put, processing } = useForm<Form>({
-        territory: DEFAULT_TERRITORY,
+const buildCommentsMap = (items: VersionItem[]): Record<number, string> =>
+    Object.fromEntries(items.map((v) => [v.id, v.comment ?? ""]));
+
+export default function Index({ auth, isDatabaseEmpty, versions, flash }: VersionsPageProps) {
+    const [deleteTarget, setDeleteTarget] = useState<VersionItem | null>(null);
+    const [uploadTerritory, setUploadTerritory] = useState<TerritoryKey>(DEFAULT_TERRITORY);
+
+
+    const { data, setData, patch, processing } = useForm<VersionCommentsForm>({
+        comments: buildCommentsMap(versions),
     });
 
-    const [versions, setVersions] = useState<VersionMockItem[]>(MOCK_VERSIONS);
-    const [deleteTarget, setDeleteTarget] = useState<VersionMockItem | null>(null);
+    const [showSuccess, setShowSuccess] = useState(false);
+    const popupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const popupStartedAtRef = useRef<number>(0);
+    const popupRemainingRef = useRef(4000);
+
+    useEffect(() => {
+        if (!flash?.success) return;
+
+        setShowSuccess(true);
+
+        popupRemainingRef.current = 4000;
+        popupStartedAtRef.current = Date.now();
+
+        popupTimerRef.current = setTimeout(() => {
+            setShowSuccess(false);
+            popupTimerRef.current = null;
+        }, popupRemainingRef.current);
+
+        return () => {
+            if (popupTimerRef.current) {
+                clearTimeout(popupTimerRef.current);
+                popupTimerRef.current = null;
+            }
+        };
+    }, [flash?.success]);
+
+    const pausePopupTimer = () => {
+        if (!popupTimerRef.current) return;
+
+        clearTimeout(popupTimerRef.current);
+        popupTimerRef.current = null;
+
+        const elapsed = Date.now() - popupStartedAtRef.current;
+
+        popupRemainingRef.current = Math.max(0, popupRemainingRef.current - elapsed);
+    };
+
+    const resumePopupTimer = () => {
+        if (popupRemainingRef.current <= 0) {
+            setShowSuccess(false);
+            return;
+        }
+
+        popupStartedAtRef.current = Date.now();
+
+        popupTimerRef.current = setTimeout(() => {
+            setShowSuccess(false);
+            popupTimerRef.current = null;
+        }, popupRemainingRef.current);
+    };
+
+    useEffect(() => {
+        setData("comments", buildCommentsMap(versions));
+    }, [versions]);
+
+    const hasChanges = versions.some(
+        (v) => (data.comments[v.id] ?? "") !== (v.comment ?? "")
+    );
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+
     const handleTerritoryUpload = (territory: TerritoryKey) => {
+        setUploadTerritory(territory);
         fileInputRef.current?.click();
-        setData("territory", territory);
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -505,7 +483,7 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
 
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("territory", data.territory);
+        formData.append("territory", uploadTerritory);
 
         router.post(route("files.upload"), formData, {
             forceFormData: true,
@@ -517,36 +495,17 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
         });
     };
 
-    const handleNoteChange = (id: number, newNote: string) => {
-        setVersions((prev) =>
-            prev.map((item) =>
-                item.id === id ? { ...item, note: newNote } : item
-            )
-        );
-    };
-
-    const handleRestoreMock = (target: VersionMockItem) => {
-        setVersions((prev) =>
-            prev.map((item) =>
-                item.territory === target.territory
-                    ? { ...item, isCurrent: item.id === target.id }
-                    : item
-            )
-        );
-    };
-
-
     const handleDownload = () => {
-        const form = document.createElement('form');
-        form.method = 'GET';
-        form.action = route('files.download');
-        form.style.display = 'none';
+        const form = document.createElement("form");
+        form.method = "GET";
+        form.action = route("files.download");
+        form.style.display = "none";
 
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content;
         if (csrfToken) {
-            const csrfInput = document.createElement('input');
-            csrfInput.type = 'hidden';
-            csrfInput.name = '_token';
+            const csrfInput = document.createElement("input");
+            csrfInput.type = "hidden";
+            csrfInput.name = "_token";
             csrfInput.value = csrfToken;
             form.appendChild(csrfInput);
         }
@@ -556,12 +515,42 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
         form.remove();
     };
 
-    const handleConfirmDelete = (id: number) => {
-        setVersions((prev) => prev.filter((item) => item.id !== id));
+    const handleCommentChange = (id: number, comment: string) => {
+        setData("comments", {
+            ...data.comments,
+            [id]: comment,
+        });
     };
 
-    const activeVersions = versions.filter((v) => v.isCurrent);
-    const archiveVersions = versions.filter((v) => !v.isCurrent);
+    const handleSave = (e: React.FormEvent) => {
+        e.preventDefault();
+        patch(route("versions.update"), {
+            preserveScroll: true,
+        });
+    };
+
+    const handleCancel = () => {
+        setData("comments", buildCommentsMap(versions));
+    };
+
+    const handleConfirmDelete = (id: number) => {
+        router.delete(route("versions.destroy", id), {
+            preserveScroll: true,
+        });
+    };
+
+    const handleRestore = (item: VersionItem) => {
+        router.patch(
+            route("versions.restore", item.id),
+            {},
+            {
+                preserveScroll: true,
+            }
+        );
+    };
+
+    const activeVersions = versions.filter((v) => v.is_active);
+    const archiveVersions = versions.filter((v) => !v.is_active);
 
     const ekbCount = versions.filter((v) => v.territory === "ekb").length;
     const krgCount = versions.filter((v) => v.territory === "krg").length;
@@ -601,25 +590,9 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
         />
     );
 
-    const handleSave = (e: React.FormEvent) => {
-        e.preventDefault();
-        put(route('phones.update'), {
-            preserveScroll: true,
-            onSuccess: () => {
-                setOriginalDeps(JSON.parse(JSON.stringify(data.departments)));
-            },
-        });
-    };
-
-    const handleCancel = () => {
-        setData('departments', JSON.parse(JSON.stringify(originalDeps)));
-        closePicker();
-        clearErrors();
-    };
-
-
     return (
         <AppLayout leftControls={leftControls} rightActions={rightActions}>
+            <Head title="Версии" />
             <input
                 type="file"
                 ref={fileInputRef}
@@ -717,8 +690,9 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
                                                     <VersionRow
                                                         key={item.id}
                                                         item={item}
-                                                        onNoteChange={handleNoteChange}
-                                                        onRestore={handleRestoreMock}
+                                                        comment={data.comments[item.id] ?? item.comment ?? ""}
+                                                        onCommentChange={handleCommentChange}
+                                                        onRestore={handleRestore}
                                                         onDelete={setDeleteTarget}
                                                     />
                                                 ))}
@@ -759,9 +733,10 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
                                                     <VersionRow
                                                         key={item.id}
                                                         item={item}
+                                                        comment={data.comments[item.id] ?? item.comment ?? ""}
                                                         isGroupBoundary={isGroupBoundary}
-                                                        onNoteChange={handleNoteChange}
-                                                        onRestore={handleRestoreMock}
+                                                        onCommentChange={handleCommentChange}
+                                                        onRestore={handleRestore}
                                                         onDelete={setDeleteTarget}
                                                     />
                                                 );
@@ -790,7 +765,24 @@ export default function Index({ auth, isDatabaseEmpty }: VersionsPageProps) {
                     </div>
                 </div>
             )}
-            {/* {hasChanges && auth.is_authenticated && <ChangesModal handleCancel={handleCancel} handleSave={handleSave} processing={processing} />} */}
+
+            {hasChanges && auth.is_authenticated && (
+                <ChangesModal
+                    handleCancel={handleCancel}
+                    handleSave={handleSave}
+                    processing={processing}
+                />
+            )}
+
+            {showSuccess && flash?.success && (
+                <PopUp
+                    key={flash.success.id}
+                    message={flash.success.message}
+                    handleClick={() => setShowSuccess(false)}
+                    onMouseEnter={pausePopupTimer}
+                    onMouseLeave={resumePopupTimer}
+                />
+            )}
         </AppLayout>
     );
 }

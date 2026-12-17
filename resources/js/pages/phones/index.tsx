@@ -3,7 +3,7 @@ import { UploadIcon } from "lucide-react";
 /////////////////////////////////////////////////
 import AppLayout from '@/layouts/app-layout';
 import DepCard from '@/pages/phones/partials/DepCard';
-import { PopUp } from '@/pages/phones/partials/PopUp';
+import { PopUp } from '@/components/custom/PopUp';
 import DepartmentDropdown from '@/pages/phones/partials/DepartmentDropdown';
 import { usePhoneDirectory } from '@/pages/phones/usePhoneDirectory';
 import { DepartmentOption, PhonePageProps } from '@/pages/phones/types';
