@@ -39,6 +39,7 @@ class PhoneService
                     'id'        => $group->first()->department_id,
                     'name'      => $group->first()->group,
                     'territory' => $group->first()->territory,
+                    'version' => $group->first()->version_id,
                 ],
                 'phones' => $group->filter(fn($row) => $row->id !== null)->values()->all(),
             ])
@@ -97,6 +98,7 @@ class PhoneService
         $seenNames = [];
         $seenPhoneExt = [];
         $departmentIdByIndex = [];
+        $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
 
         // Collect all phone IDs being updated in this batch so DB checks
         // don't falsely conflict with rows that are being overwritten right now.
@@ -138,7 +140,12 @@ class PhoneService
                 $takenInPayload = isset($seenPhoneExt[$pairKey]);
                 $seenPhoneExt[$pairKey] = true;
 
-                $existsInDb = Phone::where('phone', $phone)
+                // Near the top of update(array $departments):
+
+
+                // Inside the foreach ($department['phones'] ?? [] as $phoneIndex => $phoneData) loop:
+                $existsInDb = Phone::whereIn('version_id', $activeVersionIds)
+                    ->where('phone', $phone)
                     ->when(
                         $extension === '',
                         fn($q) => $q->whereNull('extension'),
@@ -146,6 +153,7 @@ class PhoneService
                     )
                     ->whereNotIn('id', $payloadPhoneIds)
                     ->exists();
+
 
                 if ($existsInDb || $takenInPayload) {
                     $phoneErrors["departments.{$depIndex}.phones.{$phoneIndex}.phone"] = $extension !== ''
@@ -212,15 +220,18 @@ class PhoneService
 
     public function getExport()
     {
+        $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
+
         return Phone::query()
             ->join('departments', 'departments.id', '=', 'phones.department_id')
+            ->whereIn('phones.version_id', $activeVersionIds)
             ->select(
                 'phones.*',
                 'departments.name as group',
-                'departments.id as department_id',   // grouping key for Python
-                'departments.territory as territory' // 'ekb' / 'krg', used to tell same-named departments apart
+                'departments.id as department_id',
+                'departments.territory as territory'
             )
-            ->orderBy('phones.id') // stable row order inside each table
+            ->orderBy('phones.id')
             ->get()
             ->map(function ($phone) {
                 return [

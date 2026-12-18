@@ -26,7 +26,7 @@ class PhoneController extends Controller
 
         $page = $phones->index($search, $departmentFilter, $territory);
 
-        return Inertia::render('phones/index', [
+        $result = [
             'auth' => [
                 'user_id' => $userId,
                 'is_authenticated' => $userId !== null,
@@ -44,9 +44,12 @@ class PhoneController extends Controller
                 // the hook always falls back to 'all' and never sends 'all' as a change.
                 'territory' => $territory,
             ],
-
             'territories' => Territory::keys(),
-        ]);
+        ];
+
+        // dd($result);
+
+        return Inertia::render('phones/index', $result);
     }
 
     public function update(PhoneUpdateRequest $r, PhoneService $phones)

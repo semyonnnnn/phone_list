@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
-    use Illuminate\Database\Seeder;
+use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -20,6 +20,12 @@ class DatabaseSeeder extends Seeder
             'name' => 'Админ',
             'email' => 'ekat@stat.com',
             'password' => 'Ekaterinburg.66.ghUTNpI.48&&@3'
+        ]);
+
+        User::factory()->create([
+            'name' => 'root',
+            'email' => 'root@root.com',
+            'password' => 'Ekaterinburg.66.ghUTRNpIOoo.00tt&&@73234ert#$$'
         ]);
     }
 }

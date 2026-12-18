@@ -73,6 +73,8 @@ function PhonesContent({
         deleteTarget
     } = usePhoneDirectory(filters, flash, departments, allGroups, totalDatabaseCount, pagination);
 
+    console.log('departments:', departments);
+
     const leftControls = (
         <>
             <div className="relative w-75">
