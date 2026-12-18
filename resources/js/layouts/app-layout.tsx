@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 import { UploadIcon } from 'lucide-react';
 import { PAGE_STYLE } from '@/pages/phones/types';
 import { TerritoryKey } from '@/types';
+import { TerritoryUploadButtons } from '@/components/custom/TerritoryUploadButtons';
 
 interface AppLayoutProps {
     children: ReactNode;
@@ -62,24 +63,7 @@ export default function AppLayout({
 
                     {auth.is_authenticated && onTerritoryUpload && (
                         <div className="flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => onTerritoryUpload('ekb')}
-                                className={uploadButtonClass}
-                                style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                            >
-                                <span>ЕКБ</span>
-                                <UploadIcon className="w-4 h-4 shrink-0" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onTerritoryUpload('krg')}
-                                className={uploadButtonClass}
-                                style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                            >
-                                <span>КРГ</span>
-                                <UploadIcon className="w-4 h-4 shrink-0" />
-                            </button>
+                            <TerritoryUploadButtons onUpload={onTerritoryUpload} />
                         </div>
                     )}
 

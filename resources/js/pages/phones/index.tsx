@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react';
-import { UploadIcon } from "lucide-react";
 /////////////////////////////////////////////////
 import AppLayout from '@/layouts/app-layout';
 import DepCard from '@/pages/phones/partials/DepCard';
@@ -9,21 +8,22 @@ import { usePhoneDirectory } from '@/pages/phones/usePhoneDirectory';
 import { DepartmentOption, PhonePageProps } from '@/pages/phones/types';
 import { Pagination } from '@/components/Pagination';
 import { PhoneProvider } from '@/pages/phones/context/PhonesContext';
-import { AddDepartmentModal } from "@/pages/phones/partials/AddDepartmentModal";
+import { AddDepartmentModal } from '@/pages/phones/partials/AddDepartmentModal';
 import { AddPersonModal } from '@/pages/phones/partials/AddPersonModal';
 import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
 import { HeaderRightActions } from '@/components/custom/HeaderRightActions';
 import { ChangesModal } from '@/components/custom/ChangesModal';
+import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
+import { TerritoryUploadButtons } from '@/components/custom/TerritoryUploadButtons';
+import { TERRITORIES, TerritoryKey } from '@/types';
 
 export default function Index(props: PhonePageProps) {
     return (
-        <PhoneProvider
-            initialTerritory={props.filters?.territory ?? 'all'}>
+        <PhoneProvider initialTerritory={props.filters?.territory ?? 'all'}>
             <PhonesContent {...props} />
         </PhoneProvider>
     );
 }
-
 
 function PhonesContent({
     auth,
@@ -70,10 +70,19 @@ function PhonesContent({
         personModal,
         setPersonModal,
         setDeleteTarget,
-        deleteTarget
+        deleteTarget,
     } = usePhoneDirectory(filters, flash, departments, allGroups, totalDatabaseCount, pagination);
 
-    console.log('departments:', departments);
+    const currentTerritory = filters?.territory ?? 'all';
+    const hasActiveSearchOrGroup =
+        searchQuery.trim() !== '' || (selectedOption !== '' && selectedOption !== 'Все отделы');
+
+    const isCurrentTerritoryEmpty =
+        isDatabaseEmpty ||
+        (currentTerritory !== 'all' && data.departments.length === 0 && !hasActiveSearchOrGroup);
+
+    const missingTerritories: TerritoryKey[] =
+        currentTerritory !== 'all' ? [currentTerritory as TerritoryKey] : territories;
 
     const leftControls = (
         <>
@@ -121,9 +130,6 @@ function PhonesContent({
         />
     );
 
-
-
-
     return (
         <AppLayout leftControls={leftControls} rightActions={rightActions}>
             <Head title="Справочник" />
@@ -147,35 +153,40 @@ function PhonesContent({
                 onClose={() => setDeleteTarget(null)}
             />
 
-            {isDatabaseEmpty ? (
-                <div className="border-2 h-[85vh] border-[#888] p-8 text-center bg-black/90 shadow-[6px_6px_0px_rgba(255,255,255,0.15)] text-[#f0f0f0] flex gap-10 flex-col items-center justify-center">
-                    <div>
-                        <div className="text-[1.25rem] font-bold tracking-wider uppercase mb-2 text-[#ffcc00]">
-                            [!]  Справочник пуст!
-                        </div>
-                        <div className="text-[1.1rem] text-[#aaa]">
-                            Загрузите файл через панель администратора!
-                        </div>
-                    </div>
+            {!isDatabaseEmpty && <Pagination pagination={pagination} />}
+
+            {isCurrentTerritoryEmpty ? (
+                <EmptyDbPlaceholder
+                    title={
+                        currentTerritory !== 'all'
+                            ? `[!] Справочник (${TERRITORIES[currentTerritory as TerritoryKey] ?? currentTerritory.toUpperCase()}) пуст!`
+                            : '[!] Справочник пуст!'
+                    }
+                >
+                    {auth.is_authenticated && (
+                        <TerritoryUploadButtons
+                            territories={missingTerritories}
+                            onUpload={handleTerritoryUpload}
+                            variant="empty"
+                        />
+                    )}
+
                     {!auth.is_authenticated && (
                         <Link
                             href={route('login')}
                             className="inline-flex items-center justify-center h-9 px-6 text-[1.05rem] leading-none bg-white text-black cursor-pointer font-bold hover:bg-[#bbb] transition-colors text-center no-underline"
                             style={{
                                 fontFamily: '"Courier New", Courier, monospace',
-                                clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))'
+                                clipPath:
+                                    'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))',
                             }}
                         >
                             Войти
                         </Link>
                     )}
-                </div>
+                </EmptyDbPlaceholder>
             ) : (
                 <>
-                    <Pagination
-                        pagination={pagination}
-                    />
-
                     <div className="space-y-6">
                         {data.departments.map((dep, depIndex) => (
                             <DepCard
@@ -200,14 +211,18 @@ function PhonesContent({
                     </div>
 
                     <div className="mt-8">
-                        <Pagination
-                            pagination={pagination}
-                        />
+                        <Pagination pagination={pagination} />
                     </div>
                 </>
             )}
 
-            {hasChanges && auth.is_authenticated && <ChangesModal handleCancel={handleCancel} handleSave={handleSave} processing={processing} />}
+            {hasChanges && auth.is_authenticated && (
+                <ChangesModal
+                    handleCancel={handleCancel}
+                    handleSave={handleSave}
+                    processing={processing}
+                />
+            )}
 
             {showSuccess && flash?.success && (
                 <PopUp

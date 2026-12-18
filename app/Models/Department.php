@@ -21,6 +21,7 @@ class Department extends Model
         'name',
         'file_id',
         'territory',
+        'version_id'
     ];
 
     public function phones(): HasMany

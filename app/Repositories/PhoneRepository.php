@@ -71,16 +71,15 @@ class PhoneRepository
         $joinMethod = $isAuthenticated ? 'leftJoin' : 'join';
 
         $query = Department::query()
-            ->{$joinMethod}('phones', function ($join) use ($activeVersionIds) {
-                $join->on('phones.department_id', '=', 'departments.id')
-                    ->whereIn('phones.version_id', $activeVersionIds);
-            })
+            ->{$joinMethod}('phones', 'phones.department_id', '=', 'departments.id')
+            ->whereIn('departments.version_id', $activeVersionIds)
             ->select(
                 'phones.*',
                 'departments.id as department_id',
                 'departments.name as group',
                 'departments.territory as territory'
             );
+
 
         if ($territory !== null && in_array($territory, Territory::keys(), true)) {
             $query->where('departments.territory', $territory);

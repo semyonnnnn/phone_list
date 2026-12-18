@@ -21,4 +21,4 @@
 
 # FIX
 
-- [CURRENT] wrong territory upload -> reupload -> empty table. Cause: no versioning for deps
+- ...

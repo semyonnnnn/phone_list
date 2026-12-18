@@ -71,8 +71,8 @@ class PhoneService
 
         DB::transaction(function () use ($cleanRows, $territory, $file) {
             $departmentNames = collect($cleanRows)->pluck('group')->unique()->values()->all();
-            $departmentIds = $this->departmentRepository->syncByName($departmentNames, $territory);
 
+            // 1. Create the version FIRST so we have $version->id ready!
             $version = $this->createActiveVersion(
                 territory: $territory,
                 fileName: $file->getClientOriginalName(),
@@ -80,10 +80,12 @@ class PhoneService
                 departmentsCount: count($departmentNames),
             );
 
-            $phoneRows = $this->mapPhoneRows($cleanRows, $departmentIds, $version->id);
+            // 2. Pass $version->id into syncByName()!
+            $departmentIds = $this->departmentRepository->syncByName($departmentNames, $territory, $version->id);
 
+            // 3. Map & sync phones for this version
+            $phoneRows = $this->mapPhoneRows($cleanRows, $departmentIds, $version->id);
             $this->phoneRepository->syncForVersion($phoneRows, $version->id);
-            $this->departmentRepository->deleteOrphaned($territory);
         });
     }
 

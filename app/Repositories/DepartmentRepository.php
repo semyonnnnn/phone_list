@@ -52,18 +52,19 @@ class DepartmentRepository
             ->toArray();
     }
 
-    public function syncByName(array $names, string $territory): array
+    public function syncByName(array $names, string $territory, int $versionId): array
     {
         $ids = [];
 
         foreach ($names as $name) {
-            $department = Department::where('name', $name)
+            $department = Department::where('version_id', $versionId)
+                ->where('name', $name)
                 ->where('territory', $territory)
                 ->first();
 
             if (!$department) {
                 $department = new Department();
-
+                $department->version_id = $versionId;
                 $department->name = $name;
                 $department->territory = $territory;
 

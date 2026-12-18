@@ -22,6 +22,8 @@ import { TerritoryKey, DEFAULT_TERRITORY, TERRITORIES } from "@/types";
 import { HeaderRightActions } from "@/components/custom/HeaderRightActions";
 import { ChangesModal } from "@/components/custom/ChangesModal";
 import { PopUp } from "@/components/custom/PopUp";
+import { EmptyDbPlaceholder } from "@/components/custom/EmptyDbPlaceholder";
+import { TerritoryUploadButtons } from "@/components/custom/TerritoryUploadButtons";
 
 export interface VersionItem {
     id: number;
@@ -608,35 +610,8 @@ export default function Index({ auth, isDatabaseEmpty, versions, flash }: Versio
             />
 
             {isDatabaseEmpty ? (
-                <div className="border-2 h-[85vh] border-[#888] p-8 text-center bg-black/90 shadow-[6px_6px_0px_rgba(255,255,255,0.15)] text-[#f0f0f0] flex gap-10 flex-col items-center justify-center">
-                    <div>
-                        <div className="text-[1.25rem] font-bold tracking-wider uppercase mb-2 text-[#ffcc00]">
-                            [!] Справочник пуст!
-                        </div>
-                        <div className="text-[1.1rem] text-[#aaa]">
-                            Загрузите файл через панель администратора!
-                        </div>
-                        <div className="flex justify-center pt-8 items-center gap-10">
-                            <button
-                                type="button"
-                                onClick={() => handleTerritoryUpload("ekb")}
-                                className="inline-flex items-center justify-center gap-2 h-9 px-4 text-[1.05rem] leading-none text-black bg-white border border-white cursor-pointer font-bold transition-colors hover:bg-[#1a1a1a] hover:text-white"
-                                style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                            >
-                                <span>ЕКБ</span>
-                                <UploadIcon className="w-4 h-4 shrink-0" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleTerritoryUpload("krg")}
-                                className="inline-flex items-center justify-center gap-2 h-9 px-4 text-[1.05rem] leading-none text-black bg-white border border-white cursor-pointer font-bold transition-colors hover:bg-[#1a1a1a] hover:text-white"
-                                style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                            >
-                                <span>КРГ</span>
-                                <UploadIcon className="w-4 h-4 shrink-0" />
-                            </button>
-                        </div>
-                    </div>
+                <EmptyDbPlaceholder>
+                    <TerritoryUploadButtons onUpload={handleTerritoryUpload} variant="empty" />
                     {!auth.is_authenticated && (
                         <Link
                             href={route("login")}
@@ -650,7 +625,7 @@ export default function Index({ auth, isDatabaseEmpty, versions, flash }: Versio
                             Войти
                         </Link>
                     )}
-                </div>
+                </EmptyDbPlaceholder>
             ) : (
                 /* Внешний контейнер на всю оставшуюся ширину: [\][main content here][//] */
                 <div

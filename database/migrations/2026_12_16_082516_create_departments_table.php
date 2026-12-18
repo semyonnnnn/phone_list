@@ -14,10 +14,11 @@ return new class extends Migration
 
             $table->string('name')->collation('utf8mb4_unicode_ci');
             $table->enum('territory', Territory::keys())->default(Territory::ekb->name);
+            $table->foreignId('version_id')->constrained()->cascadeOnDelete();
 
             $table->timestamps();
 
-            $table->unique(['name', 'territory']);
+            $table->unique(['version_id', 'name', 'territory']);
         });
     }
 
