@@ -37,4 +37,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/versions', [VersionController::class, 'index'])->name('versions.index');
     Route::patch('/versions', [VersionController::class, 'update'])->name('versions.update');
     Route::delete('/versions/{id}', [VersionController::class, 'destroy'])->name('versions.destroy');
+    Route::post('/versions/{version}/restore', [VersionController::class, 'restore'])
+        ->name('versions.restore');
 });

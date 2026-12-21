@@ -10,6 +10,8 @@
     e. how versions behave when file is uploaded
     f. when versions override each other
     i. take a look at how departments are handled between different versions
+        1. save is not working [probably because of a versioning]
+    k. ...
 
 ---
 
@@ -21,4 +23,4 @@
 
 # FIX
 
-- saving changes is not working
+- ...

@@ -542,7 +542,7 @@ export default function Index({ auth, isDatabaseEmpty, versions, flash }: Versio
     };
 
     const handleRestore = (item: VersionItem) => {
-        router.patch(
+        router.post(
             route("versions.restore", item.id),
             {},
             {

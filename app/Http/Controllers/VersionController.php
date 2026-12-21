@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 ///////////////////////////
 use App\Models\Phone;
 use App\Models\Version;
+use App\Models\Department;
 use App\Http\Requests\UpdateVersionRequest;
 
 class VersionController extends Controller
@@ -74,5 +75,18 @@ class VersionController extends Controller
         });
 
         return back()->with('success', "Версия '{$fileName}' удалена.");
+    }
+
+    public function restore(int $id)
+    {
+        $targetVersion = Version::findOrFail($id);
+
+        Version::where('territory', $targetVersion->territory)
+            ->where('is_active', true)
+            ->update(['is_active' => false]);
+
+        $targetVersion->update(['is_active' => true]);
+
+        return back()->with('success', "Версия [{$targetVersion->file_name}] активирована!");
     }
 }
