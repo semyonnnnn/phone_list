@@ -2,16 +2,15 @@
 - versions:
     b. page [visuals]
         7.changing/deleting => db
-            7.2 deleting
-                7.2.1 when deleting active last one will take its place
-            7.3 overwriting
-            7.4 saving standalone version of ekb/krg
-            7.5 flash message
-    e. how versions behave when file is uploaded
-    f. when versions override each other
-    i. take a look at how departments are handled between different versions
-        1. save is not working [probably because of a versioning]
-    k. ...
+            7.2 deleting [check how]
+                7.2.1 when deleting active last one will take its place [check how]
+                7.2.1.1 no updated when only status changes
+    i. save is not working [probably because of a versioning] 
+           
+    k. ... 1.1 but how should it work though? save into this version by default or give a choice
+    l. trashbin functionality, send deleted stuff there [LAST]
+    m. 4 versions instead of 5. 1 file based, 1 manual, based off of file
+        1. add warning of override when limit of 2 slots for territory file versions is exceeded
 
 ---
 
