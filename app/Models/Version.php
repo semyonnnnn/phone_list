@@ -3,24 +3,45 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Version extends Model
 {
+
     protected $fillable = [
         'territory',
         'version_number',
+        'is_manual',
+        'parent_version_id',
         'file_name',
         'comment',
         'records_count',
         'departments_count',
         'is_active',
+        'last_update',
     ];
 
     protected $casts = [
-        'is_active' => 'boolean',
+        'is_manual'   => 'boolean',
+        'is_active'   => 'boolean',
+        'last_update' => 'datetime',
+        'created_at'  => 'datetime',
     ];
+
+    // The original File version this Manual version was forked from
+    public function parentVersion(): BelongsTo
+    {
+        return $this->belongsTo(Version::class, 'parent_version_id');
+    }
+
+    // The single Manual version branched off this File version
+    public function manualVersion(): HasOne
+    {
+        return $this->hasOne(Version::class, 'parent_version_id');
+    }
 
     public function departments(): HasMany
     {

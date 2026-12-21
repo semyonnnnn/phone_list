@@ -35,7 +35,7 @@ export interface VersionItem {
     departments_count: number;
     is_active: boolean;
     created_at: string | null;
-    updated_at: string | null;
+    last_update: string | null;
 }
 
 interface VersionsPageProps extends VersionPageProps {
@@ -271,7 +271,7 @@ function VersionRow({
     const isKrg = item.territory === "krg";
     const territoryLabel = TERRITORIES[item.territory] ?? item.territory.toUpperCase();
     const { date: created_date, time: created_time } = formatUploadedAt(item.created_at);
-    const { date: updated_date, time: updated_time } = formatUploadedAt(item.updated_at);
+    const { date: updated_date, time: updated_time } = formatUploadedAt(item.last_update);
 
     return (
         <tr

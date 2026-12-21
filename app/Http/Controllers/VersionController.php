@@ -36,6 +36,7 @@ class VersionController extends Controller
         foreach ($comments as $id => $comment) {
             $versions[(int) $id]?->update([
                 'comment' => $comment,
+                'last_update' => now(),
             ]);
         }
 

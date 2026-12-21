@@ -325,6 +325,7 @@ class PhoneService
             'records_count'     => $recordsCount,
             'departments_count' => $departmentsCount,
             'is_active'         => true,
+            'last_update'       => now(),
         ]);
     }
 

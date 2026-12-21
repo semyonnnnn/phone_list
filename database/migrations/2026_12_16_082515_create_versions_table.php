@@ -12,15 +12,20 @@ return new class extends Migration
             $table->id();
             $table->string('territory');
             $table->unsignedInteger('version_number');
+            $table->boolean('is_manual')->default(false);
+            $table->foreignId('parent_version_id')
+                ->nullable()
+                ->constrained('versions')
+                ->cascadeOnDelete();
             $table->string('file_name');
             $table->string('comment')->nullable();
             $table->unsignedInteger('records_count')->default(0);
             $table->unsignedInteger('departments_count')->default(0);
             $table->boolean('is_active')->default(false);
+            $table->timestamp('last_update')->nullable();
             $table->timestamps();
 
-            // Guarantees ekb can only have ONE v1, v2, v3... while krg can independently have its own v1, v2, v3!
-            $table->unique(['territory', 'version_number']);
+            $table->unique(['territory', 'version_number', 'is_manual']);
         });
     }
 
