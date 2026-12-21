@@ -41,7 +41,10 @@ class DepartmentRepository
         $territories = Territory::keys();
         $placeholders = implode(', ', array_fill(0, count($territories), '?'));
 
-        return Department::orderByRaw(
+
+
+
+        return Department::whereRelation('version', 'is_active', true)->orderByRaw(
             "FIELD(territory, {$placeholders})",
             $territories
         )
