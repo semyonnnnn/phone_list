@@ -81,15 +81,16 @@ class DepartmentRepository
         return $ids;
     }
 
-    // Used by PhoneService::update() before any write happens.
-    // The query uses the column's own collation, so it agrees with the unique index
-    // (case, е/ё, and so on). whereKeyNot() lets a department keep its own name.
-    public function uniqueBindExists(array $group, ?int $departmentId): bool
+
+    public function uniqueBindExists(array $group, ?int $departmentId, array $activeVersionIds): bool
     {
-        return Department::where('name', $group['name'])->where('territory', $group['territory'])
+        return Department::where('name', $group['name'])
+            ->where('territory', $group['territory'])
+            ->whereIn('version_id', $activeVersionIds)
             ->whereKeyNot($departmentId)
             ->exists();
     }
+
 
     public function change(int $departmentId, array $group): void
     {

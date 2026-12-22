@@ -119,7 +119,7 @@ class PhoneService
                 $departmentId = $this->phoneRepository->departmentIdOf($firstPhoneId);
                 $departmentIdByIndex[$depIndex] = $departmentId;
 
-                $takenInDb = $this->departmentRepository->uniqueBindExists($group, $departmentId);
+                $takenInDb = $this->departmentRepository->uniqueBindExists($group, $departmentId, $activeVersionIds);
                 $key = mb_strtolower($group['name']) . '|' . strtolower($group['territory']);
                 $takenInPayload = isset($seenNames[$key]);
                 $seenNames[$key] = true;
@@ -170,7 +170,7 @@ class PhoneService
             throw ValidationException::withMessages($allErrors);
         }
 
-        DB::transaction(function () use ($departments, $departmentIdByIndex) {
+        DB::transaction(function () use ($departments, $departmentIdByIndex, $payloadPhoneIds) {
             $selectedBossIds = collect($departments)
                 ->pluck('phones')
                 ->flatten(1)
@@ -217,6 +217,14 @@ class PhoneService
             foreach ($selectedBossIds as $bossId) {
                 $this->phoneRepository->setBoss($bossId);
             }
+
+            $editedVersionIds = Phone::whereIn('id', $payloadPhoneIds)
+                ->distinct()
+                ->pluck('version_id');
+
+            Version::whereIn('id', $editedVersionIds)->update([
+                'last_update' => now(),
+            ]);
         });
     }
 

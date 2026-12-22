@@ -11,6 +11,9 @@ use App\Enums\Territory;
 use App\Http\Requests\PhoneIndexRequest;
 use App\Http\Requests\PhoneStoreRequest;
 use App\Models\Phone;
+use App\Models\Department;
+use App\Models\Version;
+use Illuminate\Support\Facades\DB;
 
 class PhoneController extends Controller
 {
@@ -47,8 +50,6 @@ class PhoneController extends Controller
             'territories' => Territory::keys(),
         ];
 
-        // dd($result);
-
         return Inertia::render('phones/index', $result);
     }
 
@@ -64,22 +65,41 @@ class PhoneController extends Controller
     public function store(PhoneStoreRequest $r)
     {
         $data = $r->validated();
+        $department = Department::findOrFail($data['department_id']);
 
-        Phone::create([
-            'person' => $data['person'],
-            'extension' => $data['extension'],
-            'phone' => $data['phone'],
-            'cabinet' => $data['cabinet'],
-            'ip' => $data['ip'],
-            'isBoss' => $data['isBoss'],
-            'isMiniBoss' => $data['isMiniBoss'],
-            'department_id' => $data['department_id'],
-        ]);
+        DB::transaction(function () use ($data, $department) {
+            Phone::create([
+                'version_id'    => $department->version_id,
+                'department_id' => $department->id,
+                'person'        => $data['person'],
+                'extension'     => $data['extension'],
+                'phone'         => $data['phone'],
+                'cabinet'       => $data['cabinet'],
+                'ip'            => $data['ip'],
+                'isBoss'        => $data['isBoss'],
+                'isMiniBoss'    => $data['isMiniBoss'],
+            ]);
+
+            Version::where('id', $department->version_id)->update([
+                'last_update' => now(),
+            ]);
+        });
+
+        return back()->with('success', 'Запись успешно добавлена.');
     }
+
     public function destroy(int $id)
     {
         $phoneRecord = Phone::findOrFail($id);
-        $phoneRecord->delete();
+        $versionId = $phoneRecord->version_id;
+
+        DB::transaction(function () use ($phoneRecord, $versionId) {
+            $phoneRecord->delete();
+
+            Version::where('id', $versionId)->update([
+                'last_update' => now(),
+            ]);
+        });
 
         return back()->with('success', "Запись '$phoneRecord->person [тлф $phoneRecord->phone доб $phoneRecord->extension]' удалена");
     }
