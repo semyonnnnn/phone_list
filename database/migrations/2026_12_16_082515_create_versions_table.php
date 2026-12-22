@@ -25,7 +25,7 @@ return new class extends Migration
             $table->timestamp('last_update')->nullable();
             $table->timestamps();
 
-            $table->unique(['territory', 'version_number', 'is_manual']);
+            $table->unique(['territory', 'version_number']);
         });
     }
 

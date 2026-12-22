@@ -36,6 +36,7 @@ export interface VersionItem {
     is_active: boolean;
     created_at: string | null;
     last_update: string | null;
+    is_manual: boolean;
 }
 
 interface VersionsPageProps extends VersionPageProps {
@@ -242,7 +243,7 @@ function VersionDeleteConfirmModal({
 function SharedColGroup() {
     return (
         <colgroup>
-            <col className="w-15.5" />
+            <col className="w-20" />
             <col className="w-18.5" />
             <col />
             <col className="w-35" />
@@ -284,10 +285,22 @@ function VersionRow({
                 }`}>
             {/* Номер версии */}
             <td className="py-2 px-2 border-r border-[#ccc] text-center">
-                <span className="inline-block border border-black bg-white px-2 py-0.5 text-[1.1rem] font-bold text-black">
-                    {item.version_number}
-                </span>
+                <div className="inline-flex flex-col items-center gap-1 w-16">
+                    <span className="inline-block w-full border border-black bg-white py-0.5 text-[1.1rem] font-bold text-black">
+                        {item.version_number}
+                    </span>
+                    <span
+                        className={`inline-block w-full py-0.5 text-[0.72rem] font-bold uppercase border ${item.is_manual
+                            ? "bg-[#5a5482] text-white border-[#3c3859]"
+                            : "bg-[#e0e0e0] text-[#333] border-[#888]"
+                            }`}
+                    >
+                        {item.is_manual ? "Ручная" : "Файл"}
+                    </span>
+                </div>
             </td>
+
+
 
             {/* Территория */}
             <td className="py-2 px-2 border-r border-[#ccc] text-center">
@@ -352,6 +365,7 @@ function VersionRow({
                     </span>
                 </div>
             </td>
+
 
             {/* Статус */}
             <td className="py-2 px-2 border-r border-[#ccc] text-center">

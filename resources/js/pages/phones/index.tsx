@@ -1,16 +1,18 @@
-import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
 /////////////////////////////////////////////////
 import AppLayout from '@/layouts/app-layout';
 import DepCard from '@/pages/phones/partials/DepCard';
 import { PopUp } from '@/components/custom/PopUp';
 import DepartmentDropdown from '@/pages/phones/partials/DepartmentDropdown';
 import { usePhoneDirectory } from '@/pages/phones/usePhoneDirectory';
-import { DepartmentOption, PhonePageProps } from '@/pages/phones/types';
+import { DepartmentOption, PhonePageProps, ActiveVersionInfo } from '@/pages/phones/types';
 import { Pagination } from '@/components/Pagination';
 import { PhoneProvider } from '@/pages/phones/context/PhonesContext';
 import { AddDepartmentModal } from '@/pages/phones/partials/AddDepartmentModal';
 import { AddPersonModal } from '@/pages/phones/partials/AddPersonModal';
 import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
+import { ForkVersionModal } from '@/pages/phones/partials/ForkVersionModal';
 import { HeaderRightActions } from '@/components/custom/HeaderRightActions';
 import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
@@ -34,6 +36,7 @@ function PhonesContent({
     filters,
     flash,
     territories,
+    activeVersions,
 }: PhonePageProps) {
     const {
         data,
@@ -73,7 +76,28 @@ function PhonesContent({
         deleteTarget,
     } = usePhoneDirectory(filters, flash, departments, allGroups, totalDatabaseCount, pagination);
 
+    const [isForkModalOpen, setIsForkModalOpen] = useState(false);
+
     const currentTerritory = filters?.territory ?? 'all';
+
+    const lockedVersions = Object.values(activeVersions ?? {}).filter(
+        (v): v is ActiveVersionInfo => Boolean(v && !v.is_manual)
+    );
+
+    const visibleLockedVersions = lockedVersions.filter(
+        (v) => currentTerritory === 'all' || v.territory === currentTerritory
+    );
+
+    const canAddDepartment =
+        auth.is_authenticated &&
+        (currentTerritory === 'all'
+            ? Object.values(activeVersions ?? {}).some((v) => v?.is_manual)
+            : Boolean(activeVersions?.[currentTerritory as TerritoryKey]?.is_manual));
+
+    const handleForkVersion = (versionId: number) => {
+        router.post(route('versions.fork', versionId));
+    };
+
     const hasActiveSearchOrGroup =
         searchQuery.trim() !== '' || (selectedOption !== '' && selectedOption !== 'Все отделы');
 
@@ -110,7 +134,7 @@ function PhonesContent({
 
             <DepartmentDropdown
                 onAddDepartmentClick={onAddDepartmentClick}
-                isAuthenticated={auth.is_authenticated}
+                isAuthenticated={canAddDepartment}
                 options={dropdownOptions}
                 selectedOption={selectedOption}
                 onSelect={(option: DepartmentOption) => {
@@ -152,6 +176,37 @@ function PhonesContent({
                 target={deleteTarget}
                 onClose={() => setDeleteTarget(null)}
             />
+            <ForkVersionModal
+                isOpen={isForkModalOpen}
+                versions={visibleLockedVersions}
+                onClose={() => setIsForkModalOpen(false)}
+            />
+
+            {auth.is_authenticated && visibleLockedVersions.length > 0 && (
+                <div className="flex items-center justify-between gap-3 px-3 py-1 bg-[#fcf8e3] border border-[#9e8624] text-[#1a1a1a] text-[0.88rem] font-bold leading-tight">
+                    <span className="truncate">
+                        {visibleLockedVersions.length === 1
+                            ? `[!] ${TERRITORIES[visibleLockedVersions[0].territory] ?? visibleLockedVersions[0].territory.toUpperCase()}: файловая версия №${visibleLockedVersions[0].version_number} (${visibleLockedVersions[0].file_name}) — только чтение.`
+                            : `[!] В режиме только чтения (${visibleLockedVersions.length}): ${visibleLockedVersions
+                                .map((v) => TERRITORIES[v.territory] ?? v.territory.toUpperCase())
+                                .join(', ')}`}
+                    </span>
+
+                    <button
+                        type="button"
+                        onClick={() =>
+                            visibleLockedVersions.length === 1
+                                ? handleForkVersion(visibleLockedVersions[0].id)
+                                : setIsForkModalOpen(true)
+                        }
+                        className="inline-flex items-center shrink-0 h-6 px-2.5 text-[0.82rem] font-bold bg-[#222] text-white border border-black cursor-pointer hover:bg-white hover:text-black transition-colors"
+                    >
+                        {visibleLockedVersions.length === 1
+                            ? 'Создать копию для редактирования'
+                            : 'Выбрать версию для копирования'}
+                    </button>
+                </div>
+            )}
 
             {!isDatabaseEmpty && <Pagination pagination={pagination} />}
 
@@ -198,7 +253,10 @@ function PhonesContent({
                                 bossChanged={bossChanged}
                                 isMiniBossChanged={isMiniBossChanged}
                                 dep={dep}
-                                isAuthenticated={auth.is_authenticated}
+                                isAuthenticated={
+                                    auth.is_authenticated &&
+                                    Boolean(activeVersions?.[dep.group.territory as TerritoryKey]?.is_manual)
+                                }
                                 onFieldChange={handleFieldChangeByIndices}
                                 onBossChange={handleBossChange}
                                 errors={errors}

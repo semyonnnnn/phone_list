@@ -34,6 +34,9 @@ class PhoneController extends Controller
                 'user_id' => $userId,
                 'is_authenticated' => $userId !== null,
             ],
+            'activeVersions' => Version::where('is_active', true)
+                ->get(['id', 'territory', 'version_number', 'is_manual', 'file_name'])
+                ->keyBy('territory'),
 
             'departments' => $page['departments'],
             'allGroups' => $page['allGroups'],

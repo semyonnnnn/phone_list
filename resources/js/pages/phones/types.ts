@@ -2,6 +2,15 @@ import { GlobalTerritoryKey, PageProps, TerritoryKey } from '@/types';
 import { DepartmentGroup } from './partials/DepCard/types';
 import { DepartmentValue } from './partials/DepartmentDropdown/types';
 
+export interface ActiveVersionInfo {
+    id: number;
+    territory: TerritoryKey;
+    version_number: number;
+    is_manual: boolean;
+    file_name: string;
+}
+
+
 export interface PhoneRecord {
     id?: number;
     person: string;
@@ -37,6 +46,7 @@ export interface PhonePageProps extends PageProps {
         department?: string;
         territory?: GlobalTerritoryKey;
     };
+    activeVersions: Partial<Record<TerritoryKey, ActiveVersionInfo>>;
 }
 
 // Form shape for useForm<PhoneForm>. Without this export, `data` in the hook

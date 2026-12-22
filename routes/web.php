@@ -19,20 +19,21 @@ Route::middleware(['guest'])->group(function () {
 
 Route::get('/files/download', [FileController::class, 'download'])->name('files.download');
 
-// Protected REST API routes for table operations (requires authentication)
 Route::middleware(['auth'])->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    Route::put('/phones', [PhoneController::class, 'update'])->name('phones.update');
-    Route::post('/phones', [PhoneController::class, 'store'])->name('phones.store');
-    Route::delete('/phones/{id}', [PhoneController::class, 'destroy'])->name('phones.destroy');
+    Route::middleware(['mutable.version'])->group(function () {
+        Route::put('/phones', [PhoneController::class, 'update'])->name('phones.update');
+        Route::post('/phones', [PhoneController::class, 'store'])->name('phones.store');
+        Route::delete('/phones/{id}', [PhoneController::class, 'destroy'])->name('phones.destroy');
+
+        Route::post('/department/update', [DepartmentController::class, 'update'])->name('department.update');
+        Route::post('/departments/create', [DepartmentController::class, 'store'])->name('departments.store');
+        Route::delete('/departments/{id}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
+    });
 
     // File Management Routes (both POST, protected by auth)
     Route::post('/files/upload', [FileController::class, 'upload'])->name('files.upload');
-
-    Route::post('/department/update', [DepartmentController::class, 'update'])->name('department.update');
-    Route::post('/departments/create', [DepartmentController::class, 'store'])->name('departments.store');
-    Route::delete('/departments/{id}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
 
     Route::get('/versions', [VersionController::class, 'index'])->name('versions.index');
     Route::patch('/versions', [VersionController::class, 'update'])->name('versions.update');
