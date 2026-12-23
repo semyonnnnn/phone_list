@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 /////////////////////////////////////////////////
 import AppLayout from '@/layouts/app-layout';
 import DepCard from '@/pages/phones/partials/DepCard';
@@ -88,15 +88,15 @@ function PhonesContent({
         (v) => currentTerritory === 'all' || v.territory === currentTerritory
     );
 
+    const hasAnyManualCopy = lockedVersions.some(
+        (v) => (v.manual_copies?.length ?? 0) > 0
+    );
+
     const canAddDepartment =
         auth.is_authenticated &&
         (currentTerritory === 'all'
             ? Object.values(activeVersions ?? {}).some((v) => v?.is_manual)
             : Boolean(activeVersions?.[currentTerritory as TerritoryKey]?.is_manual));
-
-    const handleForkVersion = (versionId: number) => {
-        router.post(route('versions.fork', versionId));
-    };
 
     const hasActiveSearchOrGroup =
         searchQuery.trim() !== '' || (selectedOption !== '' && selectedOption !== 'Все отделы');
@@ -178,7 +178,8 @@ function PhonesContent({
             />
             <ForkVersionModal
                 isOpen={isForkModalOpen}
-                versions={visibleLockedVersions}
+                versions={lockedVersions}
+                initialTerritory={currentTerritory}
                 onClose={() => setIsForkModalOpen(false)}
             />
 
@@ -194,16 +195,14 @@ function PhonesContent({
 
                     <button
                         type="button"
-                        onClick={() =>
-                            visibleLockedVersions.length === 1
-                                ? handleForkVersion(visibleLockedVersions[0].id)
-                                : setIsForkModalOpen(true)
-                        }
+                        onClick={() => setIsForkModalOpen(true)}
                         className="inline-flex items-center shrink-0 h-6 px-2.5 text-[0.82rem] font-bold bg-[#222] text-white border border-black cursor-pointer hover:bg-white hover:text-black transition-colors"
                     >
-                        {visibleLockedVersions.length === 1
-                            ? 'Создать копию для редактирования'
-                            : 'Выбрать версию для копирования'}
+                        {hasAnyManualCopy
+                            ? 'Выбрать или создать копию'
+                            : lockedVersions.length === 1
+                                ? 'Создать копию'
+                                : 'Создать копии'}
                     </button>
                 </div>
             )}

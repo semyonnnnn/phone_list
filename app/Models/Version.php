@@ -52,4 +52,11 @@ class Version extends Model
     {
         return $this->hasManyThrough(Phone::class, Department::class);
     }
+
+    public function manualCopies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_version_id')
+            ->where('is_manual', true)
+            ->orderBy('version_number');
+    }
 }

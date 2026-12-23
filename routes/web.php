@@ -39,4 +39,5 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/versions', [VersionController::class, 'update'])->name('versions.update');
     Route::delete('/versions/{id}', [VersionController::class, 'destroy'])->name('versions.destroy');
     Route::post('/versions/{version}/restore', [VersionController::class, 'restore'])->name('versions.restore');
+    Route::post('/versions/{version}/fork', [VersionController::class, 'fork'])->name('versions.fork');
 });

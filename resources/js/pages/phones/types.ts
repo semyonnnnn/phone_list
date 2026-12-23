@@ -8,6 +8,7 @@ export interface ActiveVersionInfo {
     version_number: number;
     is_manual: boolean;
     file_name: string;
+    manual_copies?: ManualCopyItem[];
 }
 
 
@@ -36,6 +37,11 @@ export interface DepartmentOption {
     value: DepartmentValue;
 }
 
+export interface ManualCopyItem {
+    id: number;
+    version_number: number;
+    comment?: string | null;
+}
 
 export interface PhonePageProps extends PageProps {
     departments: Department[];
