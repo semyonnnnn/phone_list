@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Version extends Model
 {
+    public const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
+    public const MAX_MANUAL_VERSIONS_PER_FILE = 2;
 
     protected $fillable = [
         'territory',

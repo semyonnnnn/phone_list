@@ -10,6 +10,9 @@ import { PopUp } from "@/components/custom/PopUp";
 import { VersionsSection } from "@/pages/versions/partials/VersionsSection";
 import { UploadsSection } from "@/pages/versions/partials/UploadsSection";
 
+const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
+const MAX_TOTAL_VERSIONS_PER_TERRITORY = 6; // 2 файла + до 2 ручных копий на каждый (2 + 4)
+
 export interface VersionItem {
     id: number;
     territory: TerritoryKey;
@@ -114,8 +117,11 @@ export default function Index({
         form.remove();
     };
 
-    const ekbCount = versions.filter((v) => v.territory === "ekb").length;
-    const krgCount = versions.filter((v) => v.territory === "krg").length;
+    const ekbTotalCount = versions.filter((v) => v.territory === "ekb").length;
+    const krgTotalCount = versions.filter((v) => v.territory === "krg").length;
+
+    const ekbFileCount = versions.filter((v) => v.territory === "ekb" && !v.is_manual).length;
+    const krgFileCount = versions.filter((v) => v.territory === "krg" && !v.is_manual).length;
 
     const leftControls = (
         <div
@@ -128,10 +134,10 @@ export default function Index({
                     disabled={!hasAnyVersions}
                     onClick={() => setActiveSection("versions")}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "versions"
-                            ? "bg-[#f3d458] text-[#111]"
-                            : hasAnyVersions
-                                ? "cursor-pointer bg-[#222] text-white hover:bg-[#333]"
-                                : "cursor-not-allowed bg-[#1a1a1a] text-[#666]"
+                        ? "bg-[#f3d458] text-[#111]"
+                        : hasAnyVersions
+                            ? "cursor-pointer bg-[#222] text-white hover:bg-[#333]"
+                            : "cursor-not-allowed bg-[#1a1a1a] text-[#666]"
                         }`}
                 >
                     <Layers className="h-3.5 w-3.5 shrink-0" />
@@ -142,8 +148,8 @@ export default function Index({
                     type="button"
                     onClick={() => setActiveSection("upload")}
                     className={`inline-flex cursor-pointer items-center gap-1.5 border-l border-black px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "upload"
-                            ? "bg-[#f3d458] text-[#111]"
-                            : "bg-[#222] text-white hover:bg-[#333]"
+                        ? "bg-[#f3d458] text-[#111]"
+                        : "bg-[#222] text-white hover:bg-[#333]"
                         }`}
                 >
                     <Upload className="h-3.5 w-3.5 shrink-0" />
@@ -153,11 +159,21 @@ export default function Index({
 
             {hasAnyVersions && (
                 <div className="flex items-center gap-1.5 text-[0.88rem] font-bold">
-                    <span className="border border-[#888] bg-white px-2 py-0.5 text-[#222]">
-                        [ЕКБ: {ekbCount} / 5]
+                    <span
+                        title={`Файлов: ${ekbFileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${ekbTotalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
+                        className="border border-[#888] bg-white px-2 py-0.5 text-[#222]"
+                    >
+                        {activeSection === "upload"
+                            ? `[ЕКБ: ${ekbFileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
+                            : `[ЕКБ: ${ekbTotalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
                     </span>
-                    <span className="border border-[#888] bg-white px-2 py-0.5 text-[#222]">
-                        [КРГ: {krgCount} / 5]
+                    <span
+                        title={`Файлов: ${krgFileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${krgTotalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
+                        className="border border-[#888] bg-white px-2 py-0.5 text-[#222]"
+                    >
+                        {activeSection === "upload"
+                            ? `[КРГ: ${krgFileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
+                            : `[КРГ: ${krgTotalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
                     </span>
                 </div>
             )}
@@ -190,13 +206,13 @@ export default function Index({
                             "repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 2px, transparent 2px, transparent 10px)",
                     }}
                 >
-                    <span className="text-xs font-bold tracking-widest text-[#777]">\\</span>
+                    <span className="text-xs font-bold tracking-widest text-[#777]">\</span>
                     <span className="rotate-180 text-xs font-bold tracking-[0.35em] text-[#666] [writing-mode:vertical-rl]">
                         {activeSection === "upload"
                             ? "ЗАГРУЗКА // НОВЫЙ ФАЙЛ"
                             : "АРХИВ // СНИМКИ БАЗЫ"}
                     </span>
-                    <span className="text-xs font-bold tracking-widest text-[#777]">\\</span>
+                    <span className="text-xs font-bold tracking-widest text-[#777]">\</span>
                 </div>
 
                 {/* Центральный рабочий контейнер */}

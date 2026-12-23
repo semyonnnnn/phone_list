@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
-import { router } from "@inertiajs/react";
-import { UploadIcon, FileSpreadsheet } from "lucide-react";
+import { router, usePage } from "@inertiajs/react";
+import { UploadIcon, FileSpreadsheet, AlertTriangle } from "lucide-react";
 import { TERRITORIES, TerritoryKey } from "@/types";
 import { VersionItem } from "@/pages/versions/index";
+
+const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
 
 interface UploadsSectionProps {
     versions: VersionItem[];
@@ -14,11 +16,27 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
     const [selectedTerritory, setSelectedTerritory] = useState<TerritoryKey | null>(null);
     const [commentsByTerritory, setCommentsByTerritory] = useState<Partial<Record<TerritoryKey, string>>>({});
     const [uploadingTerritory, setUploadingTerritory] = useState<TerritoryKey | null>(null);
+    const [errorByTerritory, setErrorByTerritory] = useState<Partial<Record<TerritoryKey, string>>>({});
 
+    const { errors: pageErrors } = usePage<{ errors?: Record<string, string> }>().props;
     const territoryKeys = Object.keys(TERRITORIES) as TerritoryKey[];
 
     const triggerUploadFor = (territory: TerritoryKey) => {
         if (uploadingTerritory !== null) return;
+
+        const fileVersionsCount = versions.filter(
+            (v) => v.territory === territory && !v.is_manual
+        ).length;
+
+        if (fileVersionsCount >= MAX_FILE_VERSIONS_PER_TERRITORY) {
+            setErrorByTerritory((prev) => ({
+                ...prev,
+                [territory]: `Достигнут лимит загруженных файлов (${MAX_FILE_VERSIONS_PER_TERRITORY}/${MAX_FILE_VERSIONS_PER_TERRITORY}). Удалите старую файловую версию во вкладке «Версии», чтобы загрузить новую.`,
+            }));
+            return;
+        }
+
+        setErrorByTerritory((prev) => ({ ...prev, [territory]: undefined }));
         setSelectedTerritory(territory);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
@@ -42,8 +60,23 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
 
         router.post(route("files.upload"), formData, {
             forceFormData: true,
-            onStart: () => setUploadingTerritory(targetTerritory),
+            onStart: () => {
+                setUploadingTerritory(targetTerritory);
+                setErrorByTerritory((prev) => ({ ...prev, [targetTerritory]: undefined }));
+            },
             onFinish: () => setUploadingTerritory(null),
+            onError: (errors) => {
+                const msg =
+                    errors.file ||
+                    errors.territory ||
+                    errors.comment ||
+                    Object.values(errors)[0] ||
+                    "Ошибка при загрузке файла.";
+                setErrorByTerritory((prev) => ({
+                    ...prev,
+                    [targetTerritory]: msg,
+                }));
+            },
             onSuccess: () => {
                 if (fileInputRef.current) {
                     fileInputRef.current.value = "";
@@ -51,6 +84,10 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                 setCommentsByTerritory((prev) => ({
                     ...prev,
                     [targetTerritory]: "",
+                }));
+                setErrorByTerritory((prev) => ({
+                    ...prev,
+                    [targetTerritory]: undefined,
                 }));
                 onUploaded?.();
             },
@@ -73,7 +110,7 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                     Загрузка нового файла справочника (.xlsx / .xls)
                 </div>
                 <p className="mt-1 text-[0.88rem] text-[#444]">
-                    Выберите территорию, при необходимости укажите название или примечание для будущей версии и загрузите файл. Новая версия автоматически станет активной.
+                    Максимум {MAX_FILE_VERSIONS_PER_TERRITORY} файловые версии на территорию. Выберите территорию, при необходимости укажите примечание и загрузите файл.
                 </p>
             </div>
 
@@ -81,9 +118,17 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {territoryKeys.map((territory) => {
                     const label = TERRITORIES[territory] ?? territory.toUpperCase();
-                    const territoryVersions = versions.filter((v) => v.territory === territory);
-                    const activeVersion = territoryVersions.find((v) => v.is_active);
+                    const fileVersions = versions.filter(
+                        (v) => v.territory === territory && !v.is_manual
+                    );
+                    const activeVersion = versions.find(
+                        (v) => v.territory === territory && v.is_active
+                    );
                     const isUploading = uploadingTerritory === territory;
+                    const isLimitReached = fileVersions.length >= MAX_FILE_VERSIONS_PER_TERRITORY;
+                    const cardError =
+                        errorByTerritory[territory] ||
+                        (selectedTerritory === territory ? pageErrors?.file : undefined);
 
                     return (
                         <div
@@ -97,8 +142,13 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                                         <span className="border border-black bg-[#222] px-2.5 py-0.5 text-[0.95rem] font-bold text-white">
                                             {label}
                                         </span>
-                                        <span className="text-[0.85rem] font-bold text-[#444]">
-                                            Версий: {territoryVersions.length} / 5
+                                        <span
+                                            className={`border px-2 py-0.5 text-[0.85rem] font-bold ${isLimitReached
+                                                    ? "border-red-800 bg-red-100 text-red-900"
+                                                    : "border-[#999] bg-white text-[#333]"
+                                                }`}
+                                        >
+                                            Файлов: {fileVersions.length} / {MAX_FILE_VERSIONS_PER_TERRITORY}
                                         </span>
                                     </div>
                                 </div>
@@ -144,11 +194,22 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                                                 [territory]: e.target.value,
                                             }))
                                         }
-                                        disabled={uploadingTerritory !== null}
+                                        disabled={uploadingTerritory !== null || isLimitReached}
                                         placeholder="Например: Июнь 2026 / Основной штат"
-                                        className="mt-1 w-full border border-[#777] bg-white px-2.5 py-1.5 text-[0.9rem] font-bold text-[#111] outline-none focus:border-black disabled:opacity-50"
+                                        className="mt-1 w-full border border-[#777] bg-white px-2.5 py-1.5 text-[0.9rem] font-bold text-[#111] outline-none focus:border-black disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:opacity-60"
                                     />
                                 </div>
+
+                                {/* Встроенное сообщение об ошибке внутри карточки */}
+                                {cardError && (
+                                    <div
+                                        role="alert"
+                                        className="mt-3 flex items-start gap-2 border-2 border-red-800 bg-red-100 p-2.5 text-[0.85rem] font-bold text-red-950"
+                                    >
+                                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                                        <span>{cardError}</span>
+                                    </div>
+                                )}
                             </div>
 
                             {/* Кнопка загрузки */}
@@ -157,13 +218,19 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                                     type="button"
                                     onClick={() => triggerUploadFor(territory)}
                                     disabled={uploadingTerritory !== null}
-                                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 border border-black bg-[#222] px-4 py-2 text-[0.92rem] font-bold text-white transition-colors hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+                                    aria-disabled={isLimitReached}
+                                    className={`inline-flex w-full items-center justify-center gap-2 border px-4 py-2 text-[0.92rem] font-bold transition-colors ${isLimitReached
+                                            ? "cursor-not-allowed border-[#888] bg-[#dcdcdc] text-[#555] hover:bg-[#d2d2d2]"
+                                            : "cursor-pointer border-black bg-[#222] text-white hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+                                        }`}
                                 >
                                     <UploadIcon className="h-4 w-4 shrink-0" />
                                     <span>
                                         {isUploading
                                             ? `Загрузка (${label})...`
-                                            : `Выбрать файл и загрузить (${label})`}
+                                            : isLimitReached
+                                                ? `Лимит файлов достигнут (${MAX_FILE_VERSIONS_PER_TERRITORY}/${MAX_FILE_VERSIONS_PER_TERRITORY})`
+                                                : `Выбрать файл и загрузить (${label})`}
                                     </span>
                                 </button>
                             </div>

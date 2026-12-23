@@ -16,6 +16,8 @@ use App\Models\Version;
 
 class PhoneService
 {
+    public const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
+
     // Injected by the container; no manual wiring needed.
     public function __construct(
         private PhoneRepository $phoneRepository,
@@ -26,9 +28,7 @@ class PhoneService
     // through, exactly as before, so behavior is unchanged.
     public function index(mixed $search, mixed $department, string $territory): array
     {
-        $activeVersionIds = Version::where('is_active', true)
-            ->with(['manualCopies:id,parent_version_id,version_number,comment'])
-            ->pluck('id')->all();
+        $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
         $paginated = $this->phoneRepository->paginate($search, $department, $territory, $activeVersionIds, 15);
 
         // The rows arrive already ordered, and groupBy keeps first-appearance order,
@@ -41,7 +41,7 @@ class PhoneService
                     'id'        => $group->first()->department_id,
                     'name'      => $group->first()->group,
                     'territory' => $group->first()->territory,
-                    'version' => $group->first()->version_id,
+                    'version'   => $group->first()->version_id,
                 ],
                 'phones' => $group->filter(fn($row) => $row->id !== null)->values()->all(),
             ])
@@ -62,8 +62,18 @@ class PhoneService
         ];
     }
 
-    public function upload(UploadedFile $file, string $territory): void
+    public function upload(UploadedFile $file, string $territory, ?string $comment = null): void
     {
+        $fileVersionsCount = Version::where('territory', $territory)
+            ->where('is_manual', false)
+            ->count();
+
+        if ($fileVersionsCount >= self::MAX_FILE_VERSIONS_PER_TERRITORY) {
+            throw ValidationException::withMessages([
+                'file' => 'Достигнут лимит загруженных файлов для этой территории (максимум ' . self::MAX_FILE_VERSIONS_PER_TERRITORY . '). Удалите старую файловую версию перед загрузкой новой.',
+            ]);
+        }
+
         $rawRows = $this->fetchParsedRows($file);
         $cleanRows = $this->sanitizeRows($rawRows);
 
@@ -71,7 +81,7 @@ class PhoneService
             return;
         }
 
-        DB::transaction(function () use ($cleanRows, $territory, $file) {
+        DB::transaction(function () use ($cleanRows, $territory, $file, $comment, $fileVersionsCount) {
             $departmentNames = collect($cleanRows)->pluck('group')->unique()->values()->all();
 
             // 1. Create the version FIRST so we have $version->id ready!
@@ -80,6 +90,8 @@ class PhoneService
                 fileName: $file->getClientOriginalName(),
                 recordsCount: count($cleanRows),
                 departmentsCount: count($departmentNames),
+                fileIndex: $fileVersionsCount + 1,
+                customComment: $comment,
             );
 
             // 2. Pass $version->id into syncByName()!
@@ -144,10 +156,6 @@ class PhoneService
                 $takenInPayload = isset($seenPhoneExt[$pairKey]);
                 $seenPhoneExt[$pairKey] = true;
 
-                // Near the top of update(array $departments):
-
-
-                // Inside the foreach ($department['phones'] ?? [] as $phoneIndex => $phoneData) loop:
                 $existsInDb = Phone::whereIn('version_id', $activeVersionIds)
                     ->where('phone', $phone)
                     ->when(
@@ -319,7 +327,9 @@ class PhoneService
         string $territory,
         string $fileName,
         int $recordsCount,
-        int $departmentsCount
+        int $departmentsCount,
+        int $fileIndex = 1,
+        ?string $customComment = null
     ): Version {
         Version::where('territory', $territory)->update(['is_active' => false]);
 
@@ -327,11 +337,24 @@ class PhoneService
             ->lockForUpdate()
             ->max('version_number') ?? 0;
 
+        $territoryLabel = match (strtolower($territory)) {
+            'ekb' => 'ЕКБ',
+            'krg' => 'КРГ',
+            default => mb_strtoupper($territory),
+        };
+
+        $cleanedComment = $customComment !== null ? $this->clean($customComment) : '';
+        $comment = $cleanedComment !== ''
+            ? $cleanedComment
+            : "[{$territoryLabel}] {$fileIndex}-я загрузка файла";
+
         return Version::create([
             'territory'         => $territory,
             'version_number'    => $latestNumber + 1,
+            'is_manual'         => false,
+            'parent_version_id' => null,
             'file_name'         => $fileName,
-            'comment'           => 'Автоматическая загрузка справочника',
+            'comment'           => $comment,
             'records_count'     => $recordsCount,
             'departments_count' => $departmentsCount,
             'is_active'         => true,
