@@ -2,13 +2,11 @@ import { ReactNode } from "react";
 
 interface EmptyDbPlaceholderProps {
     title?: string;
-    description?: string;
     children?: ReactNode;
 }
 
 export function EmptyDbPlaceholder({
     title = "[!] Справочник пуст!",
-    description = "Загрузите файл через панель администратора!",
     children,
 }: EmptyDbPlaceholderProps) {
     return (
@@ -19,9 +17,6 @@ export function EmptyDbPlaceholder({
             <div>
                 <div className="text-[1.25rem] font-bold tracking-wider uppercase mb-2 text-[#ffcc00]">
                     {title}
-                </div>
-                <div className="text-[1.1rem] text-[#aaa]">
-                    {description}
                 </div>
             </div>
 

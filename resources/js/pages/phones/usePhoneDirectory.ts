@@ -120,11 +120,6 @@ export function usePhoneDirectory(
         setData('departments', updatedDeps);
     };
 
-    const handleTerritoryUpload = (territory: TerritoryKey) => {
-        fileInputRef.current?.click();
-        setData('territory', territory);
-    };
-
     useEffect(() => {
         const timer = setTimeout(() => {
             const currentSearch = filters?.search ?? '';
@@ -367,7 +362,6 @@ export function usePhoneDirectory(
         resumePopupTimer,
         handleGroupNameChange,
         handleTerritoryChange,
-        handleTerritoryUpload,
         globalTerritoryValue,
         departmentNameWidth,
         columnWidths,

@@ -1,12 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { UploadIcon } from 'lucide-react';
 import { VersionsButton } from '@/components/custom/VersionsButton';
-import { TerritoryKey } from '@/types';
 
 interface HeaderRightActionsProps {
     isAuthenticated: boolean;
     variant?: 'phones' | 'versions';
-    onTerritoryUpload?: (territory: TerritoryKey) => void;
     onDownload?: () => void;
     showDownload?: boolean;
     showVersionsButton?: boolean;
@@ -21,7 +18,6 @@ const AUTH_CLIP_STYLE = {
 export function HeaderRightActions({
     isAuthenticated,
     variant = 'phones',
-    onTerritoryUpload,
     onDownload,
     showDownload = false,
     showVersionsButton = true,
@@ -39,29 +35,6 @@ export function HeaderRightActions({
     return (
         <div className="relative z-10 flex items-center gap-2">
             {isAuthenticated && showVersionsButton && <VersionsButton />}
-
-            {isAuthenticated && onTerritoryUpload && (
-                <div className="flex items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={() => onTerritoryUpload('ekb')}
-                        className={uploadBtnClass}
-                        style={FONT_STYLE}
-                    >
-                        <span>ЕКБ</span>
-                        <UploadIcon className="w-4 h-4 shrink-0" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onTerritoryUpload('krg')}
-                        className={uploadBtnClass}
-                        style={FONT_STYLE}
-                    >
-                        <span>КРГ</span>
-                        <UploadIcon className="w-4 h-4 shrink-0" />
-                    </button>
-                </div>
-            )}
 
             {showDownload && onDownload && (
                 <button

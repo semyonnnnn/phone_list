@@ -1,7 +1,6 @@
 # make
 
 - settings / versions page (unified uploads + versions management):
-  - 2. move file upload UI out of the main header and empty-db placeholder onto this unified page (replace empty-db upload buttons with a single link to this page; clean header to `[versions/home | trashbin] [download] [logout]`)
   - 3. upload limits, naming & tracking:
     - a. decide how many uploaded file versions are allowed per territory (and retention/cleanup rules)
     - b. add custom naming / comment input during upload so uploaded files can be told apart easily

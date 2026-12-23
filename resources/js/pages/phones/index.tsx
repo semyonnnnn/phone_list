@@ -16,8 +16,8 @@ import { ForkVersionModal } from '@/pages/phones/partials/ForkVersionModal';
 import { HeaderRightActions } from '@/components/custom/HeaderRightActions';
 import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
-import { TerritoryUploadButtons } from '@/components/custom/TerritoryUploadButtons';
 import { TERRITORIES, TerritoryKey } from '@/types';
+import { VersionsRedirectButton } from '@/components/custom/VersionsRedirectButton';
 
 export default function Index(props: PhonePageProps) {
     return (
@@ -63,7 +63,6 @@ function PhonesContent({
         resumePopupTimer,
         handleGroupNameChange,
         handleTerritoryChange,
-        handleTerritoryUpload,
         departmentNameWidth,
         columnWidths,
         isDatabaseEmpty,
@@ -148,7 +147,6 @@ function PhonesContent({
         <HeaderRightActions
             isAuthenticated={auth.is_authenticated}
             variant="phones"
-            onTerritoryUpload={handleTerritoryUpload}
             onDownload={handleDownload}
             showDownload={departments.length > 0}
         />
@@ -218,11 +216,12 @@ function PhonesContent({
                     }
                 >
                     {auth.is_authenticated && (
-                        <TerritoryUploadButtons
-                            territories={missingTerritories}
-                            onUpload={handleTerritoryUpload}
-                            variant="empty"
-                        />
+                        <div className='flex flex-col gap-4'>
+                            <div className="text-[1.1rem] text-[#aaa]">
+                                Загрузите файл через панель администратора!
+                            </div>
+                            <VersionsRedirectButton />
+                        </div>
                     )}
 
                     {!auth.is_authenticated && (
