@@ -27,6 +27,7 @@ class VersionController extends Controller
             'versions' => Version::all(),
         ]);
     }
+
     public function update(UpdateVersionRequest $r)
     {
         $comments = $r->validated()['comments'];
@@ -49,26 +50,25 @@ class VersionController extends Controller
             ->where('is_active', true)
             ->exists();
 
-        $territory = $version->territory;
+        $territoryId = $version->territory_id;
         $fileName = $version->file_name;
 
-        DB::transaction(function () use ($version, $wasActive, $territory) {
+        DB::transaction(function () use ($version, $wasActive, $territoryId) {
             $version->delete();
 
-            // Only promote the latest remaining version if the deleted one was active!
+            // Only promote the latest remaining version if the deleted one (or its child) was active
             if ($wasActive) {
-                $latestVersionLeft = Version::where('territory', $territory)
+                $latestVersionLeft = Version::where('territory_id', $territoryId)
                     ->latest('id')
                     ->first();
 
-                // $latestVersionLeft is already a Version model—no extra Version::find() needed!
                 $latestVersionLeft?->update([
                     'is_active' => true,
                 ]);
             }
 
             // Clean up any departments in this territory that no longer have phones in ANY version
-            Department::where('territory', $territory)
+            Department::where('territory_id', $territoryId)
                 ->whereNotExists(function ($query) {
                     $query->select(DB::raw(1))
                         ->from('phones')
@@ -84,7 +84,7 @@ class VersionController extends Controller
     {
         $targetVersion = Version::findOrFail($id);
 
-        Version::where('territory', $targetVersion->territory)
+        Version::where('territory_id', $targetVersion->territory_id)
             ->where('is_active', true)
             ->update(['is_active' => false]);
 
@@ -99,48 +99,43 @@ class VersionController extends Controller
             return back()->with('error', 'Ручную копию можно создать только из исходной файловой версии.');
         }
 
+        $version->loadMissing('territory');
         $rootFileVersionId = $version->id;
-
-        $territoryLabel = match (strtolower($version->territory)) {
-            'ekb' => 'ЕКБ',
-            'krg' => 'КРГ',
-            default => mb_strtoupper($version->territory),
-        };
+        $territoryLabel = $version->territory?->name ?? "#{$version->territory_id}";
 
         try {
             $manualIndex = DB::transaction(function () use ($version, $rootFileVersionId, $territoryLabel) {
-                // 3. Lock the root file version row to eliminate race conditions (parallel requests wait here)
+                // Lock the root file version row to eliminate race conditions (parallel requests wait here)
                 $rootVersion = Version::where('id', $rootFileVersionId)
                     ->lockForUpdate()
                     ->first();
 
-                if (! $rootVersion) {
+                if (! $rootVersion || $rootVersion->is_manual) {
                     throw new \DomainException('Исходная файловая версия не найдена.');
                 }
 
-
-                // 5. Enforce max 2 manual versions safely inside the lock
+                // Enforce max 2 manual versions safely inside the lock
                 $manualCount = Version::where('parent_version_id', $rootFileVersionId)
                     ->where('is_manual', true)
                     ->count();
 
-                if ($manualCount >= 2) {
+                if ($manualCount >= Version::MAX_MANUAL_VERSIONS_PER_FILE) {
                     throw new \DomainException('Для этой файловой версии уже создано максимум 2 ручные копии.');
                 }
 
                 $manualIndex = $manualCount + 1;
 
-                // 6. Deactivate current active version(s) for this territory
-                Version::where('territory', $version->territory)
+                // Deactivate current active version(s) for this territory
+                Version::where('territory_id', $version->territory_id)
                     ->where('is_active', true)
                     ->update(['is_active' => false]);
 
-                // 7. Calculate next version_number for this territory
-                $nextVersionNumber = (Version::where('territory', $version->territory)->max('version_number') ?? 0) + 1;
+                // Calculate next version_number for this territory
+                $nextVersionNumber = (Version::where('territory_id', $version->territory_id)->max('version_number') ?? 0) + 1;
 
-                // 8. Create the new manual version
+                // Create the new manual version
                 $newVersion = Version::create([
-                    'territory'         => $version->territory,
+                    'territory_id'      => $version->territory_id,
                     'version_number'    => $nextVersionNumber,
                     'is_manual'         => true,
                     'parent_version_id' => $rootFileVersionId,
@@ -152,7 +147,7 @@ class VersionController extends Controller
                     'last_update'       => now(),
                 ]);
 
-                // 9. Deep-copy departments and their phones
+                // Deep-copy departments and their phones
                 $version->load('departments.phones');
 
                 foreach ($version->departments as $department) {

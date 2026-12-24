@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { router, useForm } from "@inertiajs/react";
+import { router, useForm, usePage } from "@inertiajs/react";
 import {
     RotateCcw,
     Trash2,
@@ -13,15 +13,10 @@ import {
     IconFlame,
     IconPencil,
 } from "@tabler/icons-react";
-import {
-    GLOBAL_TERRITORIES,
-    GlobalTerritoryKey,
-    TERRITORIES,
-} from "@/types";
 import { ChangesModal } from "@/components/custom/ChangesModal";
 import { ForkVersionModal } from "@/pages/phones/partials/ForkVersionModal";
 import { ActiveVersionInfo } from "@/pages/phones/types";
-import { VersionItem } from "@/pages/versions/types";
+import { TerritoryItem, VersionItem } from "@/pages/versions/types";
 
 type VersionCommentsForm = {
     comments: Record<number, string>;
@@ -46,11 +41,13 @@ function formatUploadedAt(isoOrDateString: string | null): { date: string; time:
 
 function VersionDeleteConfirmModal({
     target,
+    territories,
     childManualCopies = [],
     onClose,
     onConfirm,
 }: {
     target: VersionItem | null;
+    territories: TerritoryItem[];
     childManualCopies?: VersionItem[];
     onClose: () => void;
     onConfirm: (id: number) => void;
@@ -61,7 +58,8 @@ function VersionDeleteConfirmModal({
         return null;
     }
 
-    const territoryLabel = TERRITORIES[target.territory] ?? target.territory.toUpperCase();
+    const territoryLabel =
+        territories.find((t) => t.id === target.territory_id)?.name ?? `#${target.territory_id}`;
     const { date, time } = formatUploadedAt(target.created_at);
     const hasActiveChild = childManualCopies.some((c) => c.is_active);
     const affectsActive = target.is_active || hasActiveChild;
@@ -278,6 +276,7 @@ function SharedColGroup() {
 
 function VersionRow({
     item,
+    territories,
     comment,
     isGroupBoundary,
     onCommentChange,
@@ -286,6 +285,7 @@ function VersionRow({
     onDelete,
 }: {
     item: VersionItem;
+    territories: TerritoryItem[];
     comment: string;
     isGroupBoundary?: boolean;
     onCommentChange: (id: number, comment: string) => void;
@@ -293,8 +293,10 @@ function VersionRow({
     onFork: (item: VersionItem) => void;
     onDelete: (item: VersionItem) => void;
 }) {
-    const isKrg = item.territory === "krg";
-    const territoryLabel = TERRITORIES[item.territory] ?? item.territory.toUpperCase();
+    const territoryIdx = territories.findIndex((t) => t.id === item.territory_id);
+    const territoryLabel =
+        territoryIdx >= 0 ? territories[territoryIdx].name : `#${item.territory_id}`;
+    const isAltBadge = territoryIdx % 2 === 1;
     const { date: created_date, time: created_time } = formatUploadedAt(item.created_at);
     const { date: updated_date, time: updated_time } = formatUploadedAt(item.last_update);
 
@@ -328,7 +330,7 @@ function VersionRow({
             {/* Территория */}
             <td className="border-r border-[#ccc] px-2 py-2 text-center">
                 <span
-                    className={`inline-block w-full border py-0.5 text-[0.9rem] font-bold tracking-wider ${isKrg
+                    className={`inline-block w-full border py-0.5 text-[0.9rem] font-bold tracking-wider ${isAltBadge
                         ? "border-[#3c3859] bg-[#5a5482] text-white"
                         : "border-[#2e2e2e] bg-[#4a4a4a] text-white"
                         }`}
@@ -462,7 +464,11 @@ export function VersionsSection({
 }: VersionsSectionProps) {
     const [deleteTarget, setDeleteTarget] = useState<VersionItem | null>(null);
     const [forkTarget, setForkTarget] = useState<VersionItem | null>(null);
-    const [territoryFilter, setTerritoryFilter] = useState<GlobalTerritoryKey>("all");
+    const [territoryFilter, setTerritoryFilter] = useState<number | "all">("all");
+
+    const { territories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
 
     const { data, setData, patch, processing } = useForm<VersionCommentsForm>({
         comments: buildCommentsMap(versions),
@@ -529,7 +535,7 @@ export function VersionsSection({
         : [];
 
     const filteredVersions = versions.filter(
-        (v) => territoryFilter === "all" || v.territory === territoryFilter
+        (v) => territoryFilter === "all" || v.territory_id === territoryFilter
     );
 
     const activeVersions = filteredVersions.filter((v) => v.is_active);
@@ -540,15 +546,16 @@ export function VersionsSection({
         (v) => !v.is_active && !v.is_manual
     );
 
-    const filterKeys = [
-        "all",
-        ...Object.keys(GLOBAL_TERRITORIES).filter((k) => k !== "all"),
-    ] as GlobalTerritoryKey[];
+    const filterOptions: Array<{ id: number | "all"; label: string }> = [
+        { id: "all", label: "Все" },
+        ...territories.map((t) => ({ id: t.id, label: t.name })),
+    ];
 
     return (
         <>
             <VersionDeleteConfirmModal
                 target={deleteTarget}
+                territories={territories}
                 childManualCopies={deleteTargetChildren}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
@@ -557,7 +564,7 @@ export function VersionsSection({
             <ForkVersionModal
                 isOpen={forkTarget !== null}
                 versions={modalForkVersions}
-                initialTerritory={forkTarget?.territory ?? "all"}
+                initialTerritory={forkTarget?.territory_id ?? "all"}
                 onClose={() => setForkTarget(null)}
             />
 
@@ -568,20 +575,20 @@ export function VersionsSection({
                 </span>
 
                 <div className="inline-flex border border-[#667]">
-                    {filterKeys.map((key, idx) => {
-                        const isSelected = territoryFilter === key;
+                    {filterOptions.map((opt, idx) => {
+                        const isSelected = territoryFilter === opt.id;
                         return (
                             <button
-                                key={key}
+                                key={opt.id}
                                 type="button"
-                                onClick={() => setTerritoryFilter(key)}
+                                onClick={() => setTerritoryFilter(opt.id)}
                                 className={`cursor-pointer px-3 py-1 text-[0.85rem] font-bold uppercase transition-colors ${idx > 0 ? "border-l border-[#667]" : ""
                                     } ${isSelected
                                         ? "bg-[#f3d458] text-[#111]"
                                         : "bg-[#222] text-[#ddd] hover:bg-[#444] hover:text-white"
                                     }`}
                             >
-                                {GLOBAL_TERRITORIES[key]}
+                                {opt.label}
                             </button>
                         );
                     })}
@@ -609,6 +616,7 @@ export function VersionsSection({
                                                 <VersionRow
                                                     key={item.id}
                                                     item={item}
+                                                    territories={territories}
                                                     comment={data.comments[item.id] ?? item.comment ?? ""}
                                                     onCommentChange={handleCommentChange}
                                                     onRestore={handleRestore}
@@ -639,12 +647,13 @@ export function VersionsSection({
                                             const nextItem = archiveManualVersions[idx + 1];
                                             const isGroupBoundary =
                                                 nextItem !== undefined &&
-                                                nextItem.territory !== item.territory;
+                                                nextItem.territory_id !== item.territory_id;
 
                                             return (
                                                 <VersionRow
                                                     key={item.id}
                                                     item={item}
+                                                    territories={territories}
                                                     comment={data.comments[item.id] ?? item.comment ?? ""}
                                                     isGroupBoundary={isGroupBoundary}
                                                     onCommentChange={handleCommentChange}
@@ -677,12 +686,13 @@ export function VersionsSection({
                                             const nextItem = archiveFileVersions[idx + 1];
                                             const isGroupBoundary =
                                                 nextItem !== undefined &&
-                                                nextItem.territory !== item.territory;
+                                                nextItem.territory_id !== item.territory_id;
 
                                             return (
                                                 <VersionRow
                                                     key={item.id}
                                                     item={item}
+                                                    territories={territories}
                                                     comment={data.comments[item.id] ?? item.comment ?? ""}
                                                     isGroupBoundary={isGroupBoundary}
                                                     onCommentChange={handleCommentChange}

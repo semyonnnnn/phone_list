@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('versions', function (Blueprint $table) {
             $table->id();
-            $table->string('territory');
+            $table->foreignId('territory_id')->constrained()->cascadeOnDelete();
             $table->unsignedInteger('version_number');
             $table->boolean('is_manual')->default(false);
             $table->foreignId('parent_version_id')
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->timestamp('last_update')->nullable();
             $table->timestamps();
 
-            $table->unique(['territory', 'version_number']);
+            $table->unique(['territory_id', 'version_number']);
         });
     }
 

@@ -12,6 +12,7 @@ use App\Repositories\PhoneRepository;
 use App\Repositories\DepartmentRepository;
 use App\Models\Department;
 use App\Models\Phone;
+use App\Models\Territory;
 use App\Models\Version;
 
 class PhoneService
@@ -38,10 +39,11 @@ class PhoneService
             ->groupBy('department_id')
             ->map(fn($group) => [
                 'group' => [
-                    'id'        => $group->first()->department_id,
-                    'name'      => $group->first()->group,
-                    'territory' => $group->first()->territory,
-                    'version'   => $group->first()->version_id,
+                    'id'             => $group->first()->department_id,
+                    'name'           => $group->first()->group,
+                    'territory_id'   => $group->first()->territory_id,
+                    'territory_name' => $group->first()->territory_name,
+                    'version'        => $group->first()->version_id,
                 ],
                 'phones' => $group->filter(fn($row) => $row->id !== null)->values()->all(),
             ])
@@ -62,9 +64,11 @@ class PhoneService
         ];
     }
 
-    public function upload(UploadedFile $file, string $territory, ?string $comment = null): void
+    public function upload(UploadedFile $file, int $territoryId, ?string $comment = null): void
     {
-        $fileVersionsCount = Version::where('territory', $territory)
+        $territory = Territory::findOrFail($territoryId);
+
+        $fileVersionsCount = Version::where('territory_id', $territory->id)
             ->where('is_manual', false)
             ->count();
 
@@ -81,7 +85,19 @@ class PhoneService
             return;
         }
 
-        DB::transaction(function () use ($cleanRows, $territory, $file, $comment, $fileVersionsCount) {
+        DB::transaction(function () use ($cleanRows, $territory, $file, $comment) {
+            Territory::whereKey($territory->id)->lockForUpdate()->first();
+
+            $lockedCount = Version::where('territory_id', $territory->id)
+                ->where('is_manual', false)
+                ->count();
+
+            if ($lockedCount >= self::MAX_FILE_VERSIONS_PER_TERRITORY) {
+                throw ValidationException::withMessages([
+                    'file' => 'Достигнут лимит загруженных файлов для этой территории (максимум ' . self::MAX_FILE_VERSIONS_PER_TERRITORY . '). Удалите старую файловую версию перед загрузкой новой.',
+                ]);
+            }
+
             $departmentNames = collect($cleanRows)->pluck('group')->unique()->values()->all();
 
             // 1. Create the version FIRST so we have $version->id ready!
@@ -90,12 +106,12 @@ class PhoneService
                 fileName: $file->getClientOriginalName(),
                 recordsCount: count($cleanRows),
                 departmentsCount: count($departmentNames),
-                fileIndex: $fileVersionsCount + 1,
+                fileIndex: $lockedCount + 1,
                 customComment: $comment,
             );
 
-            // 2. Pass $version->id into syncByName()!
-            $departmentIds = $this->departmentRepository->syncByName($departmentNames, $territory, $version->id);
+            // 2. Pass $version->id and $territory->id into syncByName()!
+            $departmentIds = $this->departmentRepository->syncByName($departmentNames, $territory->id, $version->id);
 
             // 3. Map & sync phones for this version
             $phoneRows = $this->mapPhoneRows($cleanRows, $departmentIds, $version->id);
@@ -134,7 +150,7 @@ class PhoneService
                 $departmentIdByIndex[$depIndex] = $departmentId;
 
                 $takenInDb = $this->departmentRepository->uniqueBindExists($group, $departmentId, $activeVersionIds);
-                $key = mb_strtolower($group['name']) . '|' . strtolower($group['territory']);
+                $key = mb_strtolower($group['name']) . '|' . ($group['territory_id'] ?? '');
                 $takenInPayload = isset($seenNames[$key]);
                 $seenNames[$key] = true;
 
@@ -244,29 +260,33 @@ class PhoneService
 
         return Phone::query()
             ->join('departments', 'departments.id', '=', 'phones.department_id')
+            ->leftJoin('territories', 'territories.id', '=', 'departments.territory_id')
             ->whereIn('phones.version_id', $activeVersionIds)
             ->select(
                 'phones.*',
                 'departments.name as group',
                 'departments.id as department_id',
-                'departments.territory as territory'
+                'departments.territory_id as territory_id',
+                'territories.name as territory_name'
             )
+            ->orderBy('territories.sort_order')
             ->orderBy('phones.id')
             ->get()
             ->map(function ($phone) {
                 return [
-                    'department_id' => $phone->department_id,
-                    'territory'     => $phone->territory,
-                    'group'         => $phone->group,
-                    'person'        => $phone->person,
-                    'extension'     => $phone->extension,
-                    'phone'         => $phone->phone,
-                    'cabinet'       => $phone->cabinet ?? '',
-                    'ip'            => $phone->ip ?? '',
-                    'isBoss'        => (bool) ($phone->is_boss ?? $phone->isBoss),
-                    'isMiniBoss'    => (bool) ($phone->is_miniboss ?? $phone->isMiniBoss),
-                    'position'      => $phone->position ?? '',
-                    'comment'       => $phone->comment ?? '',
+                    'department_id'  => $phone->department_id,
+                    'territory_id'   => $phone->territory_id,
+                    'territory_name' => $phone->territory_name,
+                    'group'          => $phone->group,
+                    'person'         => $phone->person,
+                    'extension'      => $phone->extension,
+                    'phone'          => $phone->phone,
+                    'cabinet'        => $phone->cabinet ?? '',
+                    'ip'             => $phone->ip ?? '',
+                    'isBoss'         => (bool) ($phone->is_boss ?? $phone->isBoss),
+                    'isMiniBoss'     => (bool) ($phone->is_miniboss ?? $phone->isMiniBoss),
+                    'position'       => $phone->position ?? '',
+                    'comment'        => $phone->comment ?? '',
                 ];
             });
     }
@@ -324,32 +344,26 @@ class PhoneService
     }
 
     private function createActiveVersion(
-        string $territory,
+        Territory $territory,
         string $fileName,
         int $recordsCount,
         int $departmentsCount,
         int $fileIndex = 1,
         ?string $customComment = null
     ): Version {
-        Version::where('territory', $territory)->update(['is_active' => false]);
+        Version::where('territory_id', $territory->id)->update(['is_active' => false]);
 
-        $latestNumber = Version::where('territory', $territory)
+        $latestNumber = Version::where('territory_id', $territory->id)
             ->lockForUpdate()
             ->max('version_number') ?? 0;
-
-        $territoryLabel = match (strtolower($territory)) {
-            'ekb' => 'ЕКБ',
-            'krg' => 'КРГ',
-            default => mb_strtoupper($territory),
-        };
 
         $cleanedComment = $customComment !== null ? $this->clean($customComment) : '';
         $comment = $cleanedComment !== ''
             ? $cleanedComment
-            : "[{$territoryLabel}] {$fileIndex}-я загрузка файла";
+            : "[{$territory->name}] {$fileIndex}-я загрузка файла";
 
         return Version::create([
-            'territory'         => $territory,
+            'territory_id'      => $territory->id,
             'version_number'    => $latestNumber + 1,
             'is_manual'         => false,
             'parent_version_id' => null,

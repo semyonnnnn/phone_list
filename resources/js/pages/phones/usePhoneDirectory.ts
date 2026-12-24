@@ -2,9 +2,9 @@ import { router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 ////////////////////////////////////////////////////////////
 import { usePhoneContext } from '@/pages/phones/context/PhonesContext';
-import { PaginationLink } from "@/types";
+import { PaginationLink } from '@/types';
 import { DeleteTarget, Department, DepartmentOption, PhonePageProps, PhoneForm, PhoneRecord } from '@/pages/phones/types';
-import { DEFAULT_TERRITORY, TerritoryKey } from '@/types';
+import { TerritoryItem } from '@/pages/versions/types';
 
 export function usePhoneDirectory(
     filters: PhonePageProps['filters'],
@@ -19,6 +19,14 @@ export function usePhoneDirectory(
         total: number;
     },
 ) {
+    const page = usePage<{
+        errors?: Record<string, string>;
+        territories?: TerritoryItem[];
+    }>();
+    const pageErrors = page.props.errors;
+    const sharedTerritories = page.props.territories ?? [];
+    const defaultTerritoryId = sharedTerritories[0]?.id ?? 1;
+
     const [originalDeps, setOriginalDeps] = useState(departments);
     const [selectedOption, setSelectedOption] = useState(filters?.department ?? 'Все отделы');
     const [searchQuery, setSearchQuery] = useState(filters?.search || '');
@@ -38,8 +46,6 @@ export function usePhoneDirectory(
 
     const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
 
-    // Show the popup when the server sends a success flash, and hide it after 4 s.
-    // pausePopupTimer/resumePopupTimer below rely on the refs set here.
     useEffect(() => {
         if (!flash?.success) return;
 
@@ -88,11 +94,9 @@ export function usePhoneDirectory(
 
     const { data, setData, put, processing, errors, clearErrors } = useForm<PhoneForm>({
         departments: departments,
-        territory: DEFAULT_TERRITORY,
+        territory_id: defaultTerritoryId,
     });
     const errorBag = errors as unknown as Record<string, string>;
-    const page = usePage();
-    const pageErrors = (page.props as unknown as { errors?: Record<string, string> }).errors;
 
     useEffect(() => {
         if (!departments) return;
@@ -124,7 +128,11 @@ export function usePhoneDirectory(
         const timer = setTimeout(() => {
             const currentSearch = filters?.search ?? '';
             const currentDep = filters?.department ?? 'Все отделы';
-            const currentTerritory = filters?.territory ?? 'all';
+            const rawTerritory = filters?.territory;
+            const currentTerritory: number | 'all' =
+                rawTerritory === undefined || rawTerritory === null || rawTerritory === 'all'
+                    ? 'all'
+                    : Number(rawTerritory);
 
             if (searchQuery !== currentSearch || selectedOption !== currentDep || globalTerritoryValue !== currentTerritory) {
                 router.get(
@@ -211,7 +219,6 @@ export function usePhoneDirectory(
         const updatedDeps = [...data.departments];
         const updatedPhones = [...updatedDeps[depIndex].phones];
 
-        // Normalize empty strings back to null so they match original database state
         const normalizedValue = typeof value === 'string' && value.trim() === '' ? null : value;
 
         updatedPhones[rowIndex] = {
@@ -252,7 +259,7 @@ export function usePhoneDirectory(
 
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('territory', data.territory);
+        formData.append('territory', String(data.territory_id));
 
         router.post(route('files.upload'), formData, {
             forceFormData: true,
@@ -267,13 +274,10 @@ export function usePhoneDirectory(
     const dropdownOptions: DepartmentOption[] = [
         {
             label: 'Все отделы',
-            // id 0 is a placeholder: "all departments" isn't a real group.
-            value: { id: 0, name: '', territory: DEFAULT_TERRITORY },
+            value: { id: 0, name: '', territory_id: defaultTerritoryId },
         },
         ...(allGroups || []).map((group) => ({
             label: group.name,
-            // The group already has the shape DepartmentOption expects,
-            // so there is no manual rebuild and no `as TerritoryKey` cast.
             value: group,
         })),
     ];
@@ -285,30 +289,32 @@ export function usePhoneDirectory(
 
         updatedDeps[depIndex] = {
             ...updatedDeps[depIndex],
-            // spread the old group so `territory` survives a name edit
             group: { ...updatedDeps[depIndex].group, name: normalizedValue as any },
         };
 
         setData('departments', updatedDeps);
 
-        // the server error now lives under the nested key
         clearErrors(`departments.${depIndex}.group.name` as any);
     };
 
-    const handleTerritoryChange = (depIndex: number, territory: TerritoryKey) => {
+    const handleTerritoryChange = (depIndex: number, territoryId: number) => {
+        const territoryName = sharedTerritories.find((t) => t.id === territoryId)?.name;
         const updatedDeps = [...data.departments];
 
         updatedDeps[depIndex] = {
             ...updatedDeps[depIndex],
-            // same idea in reverse: keep the name, replace only the territory
-            group: { ...updatedDeps[depIndex].group, territory },
+            group: {
+                ...updatedDeps[depIndex].group,
+                territory_id: territoryId,
+                ...(territoryName ? { territory_name: territoryName } : {}),
+            },
         };
 
         setData('departments', updatedDeps);
     };
 
     const departmentNameWidth = useMemo(() => {
-        const longestName = Math.max(...data.departments.map((dep) => (dep.group.name ?? '').length));
+        const longestName = Math.max(0, ...data.departments.map((dep) => (dep.group.name ?? '').length));
 
         return Math.max(longestName + 10, 12);
     }, [data.departments]);
@@ -328,8 +334,6 @@ export function usePhoneDirectory(
             ipWidth: Math.max(longestIp + 3, 10),
         };
     }, [data.departments]);
-
-
 
     const isDatabaseEmpty = (totalDatabaseCount ?? 0) === 0;
     const isSearchActive = Boolean(filters?.search && filters.search.trim() !== '');

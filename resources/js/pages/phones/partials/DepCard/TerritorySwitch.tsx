@@ -1,48 +1,41 @@
-import { TERRITORIES, TerritoryKey } from "@/types";
+import { usePage } from "@inertiajs/react";
+import { TerritoryItem } from "@/pages/versions/types";
 import { TerritorySwitchProps } from "./types";
 
-
-
-
 export function TerritorySwitch({ value, onChange, isAuthenticated }: TerritorySwitchProps) {
-    // Object.keys() is typed string[]; the cast is safe because TERRITORIES is TERRITORIES.
-    const keys = Object.keys(TERRITORIES) as TerritoryKey[];
+    const { territories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
 
-    // The next key, wrapping around. Replaces the TERRITORIES[0]/TERRITORIES[1] logic, which
-    // only worked for exactly two entries. An unknown value gives indexOf = -1,
-    // so (-1 + 1) % length = 0 and a click still lands on the first valid key.
-    const nextKey = keys[(keys.indexOf(value) + 1) % keys.length];
+    if (territories.length === 0) {
+        return null;
+    }
 
-    // Labels for display and screen readers. The key is only ever passed to onChange.
-    const label = TERRITORIES[value];
-    const nextLabel = TERRITORIES[nextKey];
+    const currentIdx = territories.findIndex((t) => t.id === value);
+    const safeIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextTerritory = territories[(safeIdx + 1) % territories.length];
+
+    const label = territories[safeIdx]?.name ?? `#${value}`;
+    const nextLabel = nextTerritory?.name ?? label;
 
     return (
         <button
             type="button"
-            // disabled makes the guard structural: no click, no Enter/Space, no Tab stop,
-            // and screen readers announce it as unavailable. The check inside onClick
-            // below stays as a second line of defense. The real protection is the `auth`
-            // middleware on PUT /phones, because anything in the browser can be bypassed.
-            disabled={!isAuthenticated}
+            disabled={!isAuthenticated || territories.length <= 1}
             onClick={() => {
-                if (isAuthenticated) {
-                    onChange(nextKey); // the key ('krg'), not the label ('КРГ')
+                if (isAuthenticated && nextTerritory) {
+                    onChange(nextTerritory.id);
                 }
             }}
-            // The visible text is only the current label, so for a logged-in user the
-            // aria-label spells out what the click does. A guest gets no promise of an action.
-            aria-label={isAuthenticated ? `Территория: ${label}. Переключить на ${nextLabel}` : `Территория: ${label}`}
-            title={isAuthenticated ? `Переключить на ${nextLabel}` : undefined}
-            // Same recipe as the pager buttons: dark fill, thin gray border, light text.
-            // self-stretch: same height as the row it sits in (the row must be a flex
-            // container). min-w stops the width from jumping when the two labels differ
-            // in length, and also when the arrows disappear for a guest.
-            // Everything that signals "clickable" (hover and press colors, pointer cursor,
-            // focus ring) is only added for a logged-in user.
+            aria-label={
+                isAuthenticated && territories.length > 1
+                    ? `Территория: ${label}. Переключить на ${nextLabel}`
+                    : `Территория: ${label}`
+            }
+            title={isAuthenticated && territories.length > 1 ? `Переключить на ${nextLabel}` : undefined}
             className={[
                 'inline-flex min-w-[6.5rem] self-stretch items-center justify-center gap-3 border border-[#667] bg-[#222]/50 backdrop-blur-[1.8px] px-3 text-base text-[#ddd] outline-none',
-                isAuthenticated
+                isAuthenticated && territories.length > 1
                     ? 'cursor-pointer transition-colors hover:bg-[#667] hover:text-white active:bg-[#333] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black'
                     : 'cursor-default',
             ].join(' ')}
@@ -50,10 +43,7 @@ export function TerritorySwitch({ value, onChange, isAuthenticated }: TerritoryS
         >
             {label}
 
-            {/* Swap icon as an SVG: a font glyph for arrows can render differently
-                depending on which fallback font the browser picks. Guests don't get it,
-                since there is nothing for them to swap. */}
-            {isAuthenticated && (
+            {isAuthenticated && territories.length > 1 && (
                 <svg
                     aria-hidden="true"
                     viewBox="0 0 16 12"

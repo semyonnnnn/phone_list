@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Territory;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,12 +12,12 @@ return new class extends Migration
             $table->id();
 
             $table->string('name')->collation('utf8mb4_unicode_ci');
-            $table->enum('territory', Territory::keys())->default(Territory::ekb->name);
+            $table->foreignId('territory_id')->constrained()->cascadeOnDelete();
             $table->foreignId('version_id')->constrained()->cascadeOnDelete();
 
             $table->timestamps();
 
-            $table->unique(['version_id', 'name', 'territory']);
+            $table->unique(['version_id', 'name', 'territory_id']);
         });
     }
 

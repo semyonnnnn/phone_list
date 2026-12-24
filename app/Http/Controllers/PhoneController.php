@@ -7,7 +7,7 @@ use Inertia\Inertia;
 ////////////////////////////////////
 use App\Http\Requests\PhoneUpdateRequest;
 use App\Services\PhoneService;
-use App\Enums\Territory;
+use App\Models\Territory;
 use App\Http\Requests\PhoneIndexRequest;
 use App\Http\Requests\PhoneStoreRequest;
 use App\Models\Phone;
@@ -35,9 +35,12 @@ class PhoneController extends Controller
                 'is_authenticated' => $userId !== null,
             ],
             'activeVersions' => Version::where('is_active', true)
-                ->with(['manualCopies:id,parent_version_id,version_number,comment'])
-                ->get(['id', 'territory', 'version_number', 'is_manual', 'file_name'])
-                ->keyBy('territory'),
+                ->with([
+                    'territory:id,name,sort_order',
+                    'manualCopies:id,parent_version_id,version_number,comment',
+                ])
+                ->get(['id', 'territory_id', 'version_number', 'is_manual', 'file_name'])
+                ->keyBy('territory_id'),
 
 
             'departments' => $page['departments'],
@@ -52,7 +55,8 @@ class PhoneController extends Controller
                 // the hook always falls back to 'all' and never sends 'all' as a change.
                 'territory' => $territory,
             ],
-            'territories' => Territory::keys(),
+            'territories' => Territory::ordered()->get(['id', 'name', 'sort_order']),
+
         ];
 
         return Inertia::render('phones/index', $result);

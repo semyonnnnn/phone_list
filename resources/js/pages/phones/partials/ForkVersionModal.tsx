@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import {
     IconX,
     IconCopy,
@@ -7,13 +7,13 @@ import {
     IconPlayerPlay,
     IconLock,
 } from '@tabler/icons-react';
-import { GLOBAL_TERRITORIES, GlobalTerritoryKey, TERRITORIES } from '@/types';
 import { ActiveVersionInfo } from '@/pages/phones/types';
+import { TerritoryItem } from '@/pages/versions/types';
 
 interface ForkVersionModalProps {
     isOpen: boolean;
     versions: ActiveVersionInfo[];
-    initialTerritory?: GlobalTerritoryKey;
+    initialTerritory?: number | 'all';
     onClose: () => void;
 }
 
@@ -26,8 +26,11 @@ export function ForkVersionModal({
     onClose,
 }: ForkVersionModalProps) {
     const [processingKey, setProcessingKey] = useState<string | null>(null);
-    const [selectedTerritory, setSelectedTerritory] =
-        useState<GlobalTerritoryKey>(initialTerritory);
+    const [selectedTerritory, setSelectedTerritory] = useState<number | 'all'>(initialTerritory);
+
+    const { territories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
 
     useEffect(() => {
         if (isOpen) {
@@ -41,13 +44,19 @@ export function ForkVersionModal({
 
     const isBusy = processingKey !== null;
 
-    const keys = Object.keys(GLOBAL_TERRITORIES) as GlobalTerritoryKey[];
-    const nextKey = keys[(keys.indexOf(selectedTerritory) + 1) % keys.length];
-    const currentLabel = GLOBAL_TERRITORIES[selectedTerritory];
-    const nextLabel = GLOBAL_TERRITORIES[nextKey];
+    const filterOptions: Array<{ id: number | 'all'; label: string }> = [
+        { id: 'all', label: 'Все' },
+        ...territories.map((t) => ({ id: t.id, label: t.name })),
+    ];
+
+    const currentIdx = filterOptions.findIndex((o) => o.id === selectedTerritory);
+    const safeIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextOption = filterOptions[(safeIdx + 1) % filterOptions.length];
+    const currentLabel = filterOptions[safeIdx]?.label ?? 'Все';
+    const nextLabel = nextOption?.label ?? 'Все';
 
     const filteredVersions = versions.filter(
-        (v) => selectedTerritory === 'all' || v.territory === selectedTerritory
+        (v) => selectedTerritory === 'all' || v.territory_id === selectedTerritory
     );
 
     const handleFork = (versionId: number) => {
@@ -120,27 +129,29 @@ export function ForkVersionModal({
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedTerritory(nextKey)}
-                                disabled={isBusy}
-                                aria-label={`Территория: ${currentLabel}. Переключить на ${nextLabel}`}
-                                title={`Переключить на ${nextLabel}`}
-                                className="inline-flex h-9 min-w-[6.5rem] cursor-pointer items-center justify-center gap-3 border border-[#667] bg-[#222] px-3 text-base text-[#ddd] outline-none transition-colors hover:bg-[#667] hover:text-white active:bg-[#333] disabled:opacity-50"
-                            >
-                                {currentLabel}
-                                <svg
-                                    aria-hidden="true"
-                                    viewBox="0 0 16 12"
-                                    className="h-3 w-4 shrink-0 fill-none stroke-current"
-                                    strokeWidth="1.5"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
+                            {filterOptions.length > 1 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedTerritory(nextOption.id)}
+                                    disabled={isBusy}
+                                    aria-label={`Территория: ${currentLabel}. Переключить на ${nextLabel}`}
+                                    title={`Переключить на ${nextLabel}`}
+                                    className="inline-flex h-9 min-w-[6.5rem] cursor-pointer items-center justify-center gap-3 border border-[#667] bg-[#222] px-3 text-base text-[#ddd] outline-none transition-colors hover:bg-[#667] hover:text-white active:bg-[#333] disabled:opacity-50"
                                 >
-                                    <path d="M1 3h12M10 0l3 3-3 3" />
-                                    <path d="M15 9H3M6 6l-3 3 3 3" />
-                                </svg>
-                            </button>
+                                    {currentLabel}
+                                    <svg
+                                        aria-hidden="true"
+                                        viewBox="0 0 16 12"
+                                        className="h-3 w-4 shrink-0 fill-none stroke-current"
+                                        strokeWidth="1.5"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path d="M1 3h12M10 0l3 3-3 3" />
+                                        <path d="M15 9H3M6 6l-3 3 3 3" />
+                                    </svg>
+                                </button>
+                            )}
 
                             <button
                                 type="button"
@@ -184,7 +195,8 @@ export function ForkVersionModal({
                                     const isLimitReached = copiesCount >= MAX_MANUAL_COPIES;
                                     const isForking = processingKey === `fork-${v.id}`;
                                     const territoryLabel =
-                                        TERRITORIES[v.territory] ?? v.territory.toUpperCase();
+                                        territories.find((t) => t.id === v.territory_id)?.name ??
+                                        `#${v.territory_id}`;
 
                                     return (
                                         <div

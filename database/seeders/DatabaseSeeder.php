@@ -27,5 +27,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'root@root.com',
             'password' => 'Ekaterinburg.66.ghUTRNpIOoo.00tt&&@73234ert#$$'
         ]);
+
+        $this->call(TerritorySeeder::class);
     }
 }

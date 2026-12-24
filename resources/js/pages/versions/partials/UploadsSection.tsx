@@ -1,43 +1,54 @@
 import { useRef, useState } from "react";
 import { router, usePage } from "@inertiajs/react";
 import { UploadIcon, FileSpreadsheet, AlertTriangle } from "lucide-react";
-import { TERRITORIES, TerritoryKey } from "@/types";
-import { VersionItem } from "@/pages/versions/index";
+////////////////////////////////////////////////////////////////
+import { VersionItem } from "@/pages/versions/types";
 
 const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
 
+export interface TerritoryItem {
+    id: number;
+    name: string;
+    sort_order: number;
+}
+
 interface UploadsSectionProps {
     versions: VersionItem[];
+    territories?: TerritoryItem[];
     onUploaded?: () => void;
 }
 
-export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
+export function UploadsSection({ versions, territories: propTerritories, onUploaded }: UploadsSectionProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [selectedTerritory, setSelectedTerritory] = useState<TerritoryKey | null>(null);
-    const [commentsByTerritory, setCommentsByTerritory] = useState<Partial<Record<TerritoryKey, string>>>({});
-    const [uploadingTerritory, setUploadingTerritory] = useState<TerritoryKey | null>(null);
-    const [errorByTerritory, setErrorByTerritory] = useState<Partial<Record<TerritoryKey, string>>>({});
+    const [selectedTerritory, setSelectedTerritory] = useState<number | null>(null);
+    const [commentsByTerritory, setCommentsByTerritory] = useState<Record<number, string>>({});
+    const [uploadingTerritory, setUploadingTerritory] = useState<number | null>(null);
+    const [errorByTerritory, setErrorByTerritory] = useState<Record<number, string | undefined>>({});
 
-    const { errors: pageErrors } = usePage<{ errors?: Record<string, string> }>().props;
-    const territoryKeys = Object.keys(TERRITORIES) as TerritoryKey[];
+    const { errors: pageErrors, territories: sharedTerritories = [] } = usePage<{
+        errors?: Record<string, string>;
+        territories?: TerritoryItem[];
+    }>().props;
 
-    const triggerUploadFor = (territory: TerritoryKey) => {
+    const territories = propTerritories ?? sharedTerritories;
+
+    const triggerUploadFor = (territoryId: number) => {
         if (uploadingTerritory !== null) return;
 
         const fileVersionsCount = versions.filter(
-            (v) => v.territory === territory && !v.is_manual
+            (v) => v.territory_id === territoryId && !v.is_manual
         ).length;
 
         if (fileVersionsCount >= MAX_FILE_VERSIONS_PER_TERRITORY) {
             setErrorByTerritory((prev) => ({
                 ...prev,
-                [territory]: `Достигнут лимит загруженных файлов (${MAX_FILE_VERSIONS_PER_TERRITORY}/${MAX_FILE_VERSIONS_PER_TERRITORY}). Удалите старую файловую версию во вкладке «Версии», чтобы загрузить новую.`,
+                [territoryId]: `Достигнут лимит загруженных файлов (${MAX_FILE_VERSIONS_PER_TERRITORY}/${MAX_FILE_VERSIONS_PER_TERRITORY}). Удалите старую файловую версию во вкладке «Версии», чтобы загрузить новую.`,
             }));
             return;
         }
 
-        setErrorByTerritory((prev) => ({ ...prev, [territory]: undefined }));
-        setSelectedTerritory(territory);
+        setErrorByTerritory((prev) => ({ ...prev, [territoryId]: undefined }));
+        setSelectedTerritory(territoryId);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
             fileInputRef.current.click();
@@ -46,14 +57,14 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (!file || !selectedTerritory) return;
+        if (!file || selectedTerritory === null) return;
 
         const targetTerritory = selectedTerritory;
         const customComment = (commentsByTerritory[targetTerritory] ?? "").trim();
 
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("territory", targetTerritory);
+        formData.append("territory", String(targetTerritory));
         if (customComment !== "") {
             formData.append("comment", customComment);
         }
@@ -116,23 +127,23 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
 
             {/* Карточки загрузки по территориям */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {territoryKeys.map((territory) => {
-                    const label = TERRITORIES[territory] ?? territory.toUpperCase();
+                {territories.map((territory) => {
+                    const label = territory.name;
                     const fileVersions = versions.filter(
-                        (v) => v.territory === territory && !v.is_manual
+                        (v) => v.territory_id === territory.id && !v.is_manual
                     );
                     const activeVersion = versions.find(
-                        (v) => v.territory === territory && v.is_active
+                        (v) => v.territory_id === territory.id && v.is_active
                     );
-                    const isUploading = uploadingTerritory === territory;
+                    const isUploading = uploadingTerritory === territory.id;
                     const isLimitReached = fileVersions.length >= MAX_FILE_VERSIONS_PER_TERRITORY;
                     const cardError =
-                        errorByTerritory[territory] ||
-                        (selectedTerritory === territory ? pageErrors?.file : undefined);
+                        errorByTerritory[territory.id] ||
+                        (selectedTerritory === territory.id ? pageErrors?.file : undefined);
 
                     return (
                         <div
-                            key={territory}
+                            key={territory.id}
                             className="flex flex-col justify-between border-2 border-[#777] bg-[#f2f2f2] p-4 text-[#111] shadow-[6px_6px_0px_rgba(255,255,255,0.15)]"
                         >
                             <div>
@@ -144,8 +155,8 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                                         </span>
                                         <span
                                             className={`border px-2 py-0.5 text-[0.85rem] font-bold ${isLimitReached
-                                                    ? "border-red-800 bg-red-100 text-red-900"
-                                                    : "border-[#999] bg-white text-[#333]"
+                                                ? "border-red-800 bg-red-100 text-red-900"
+                                                : "border-[#999] bg-white text-[#333]"
                                                 }`}
                                         >
                                             Файлов: {fileVersions.length} / {MAX_FILE_VERSIONS_PER_TERRITORY}
@@ -179,19 +190,19 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                                 {/* Поле примечания / названия перед загрузкой */}
                                 <div className="mt-3">
                                     <label
-                                        htmlFor={`upload-comment-${territory}`}
+                                        htmlFor={`upload-comment-${territory.id}`}
                                         className="block text-[0.8rem] font-bold uppercase tracking-wider text-[#333]"
                                     >
                                         Примечание / название (необязательно):
                                     </label>
                                     <input
-                                        id={`upload-comment-${territory}`}
+                                        id={`upload-comment-${territory.id}`}
                                         type="text"
-                                        value={commentsByTerritory[territory] ?? ""}
+                                        value={commentsByTerritory[territory.id] ?? ""}
                                         onChange={(e) =>
                                             setCommentsByTerritory((prev) => ({
                                                 ...prev,
-                                                [territory]: e.target.value,
+                                                [territory.id]: e.target.value,
                                             }))
                                         }
                                         disabled={uploadingTerritory !== null || isLimitReached}
@@ -216,12 +227,12 @@ export function UploadsSection({ versions, onUploaded }: UploadsSectionProps) {
                             <div className="mt-4 pt-2">
                                 <button
                                     type="button"
-                                    onClick={() => triggerUploadFor(territory)}
+                                    onClick={() => triggerUploadFor(territory.id)}
                                     disabled={uploadingTerritory !== null}
                                     aria-disabled={isLimitReached}
                                     className={`inline-flex w-full items-center justify-center gap-2 border px-4 py-2 text-[0.92rem] font-bold transition-colors ${isLimitReached
-                                            ? "cursor-not-allowed border-[#888] bg-[#dcdcdc] text-[#555] hover:bg-[#d2d2d2]"
-                                            : "cursor-pointer border-black bg-[#222] text-white hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+                                        ? "cursor-not-allowed border-[#888] bg-[#dcdcdc] text-[#555] hover:bg-[#d2d2d2]"
+                                        : "cursor-pointer border-black bg-[#222] text-white hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
                                         }`}
                                 >
                                     <UploadIcon className="h-4 w-4 shrink-0" />

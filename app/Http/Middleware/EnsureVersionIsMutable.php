@@ -60,9 +60,10 @@ class EnsureVersionIsMutable
             )->get(),
 
             // 4. Creating a new department in a territory's active version
-            'departments.store' => Version::where('territory', $request->input('territory'))
+            'departments.store' => Version::where('territory_id', $request->integer('territory_id'))
                 ->where('is_active', true)
                 ->get(),
+
 
             // 5. Deleting a department
             'departments.destroy' => Version::whereIn(

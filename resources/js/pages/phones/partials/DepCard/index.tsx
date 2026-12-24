@@ -26,7 +26,6 @@ export default function DepCard({
     bossChanged,
     isMiniBossChanged,
     errors,
-    handleTerritoryChange,
     departmentNameWidth,
     columnWidths,
     onRequestDelete,
@@ -66,6 +65,7 @@ export default function DepCard({
         onEditIsMiniBoss
     );
     const isEmpty = dep.phones.length === 0;
+    const territoryLabel = dep.group.territory_name ?? `#${dep.group.territory_id}`;
 
     return (
         <div className="relative">
@@ -117,9 +117,9 @@ export default function DepCard({
                         </div>
 
                         <TerritorySwitch
-                            value={dep.group.territory}
-                            isAuthenticated={isAuthenticated}
-                            onChange={(territory) => handleTerritoryChange(depIndex, territory)}
+                            value={dep.group.territory_id}
+                            isAuthenticated={false}
+                            onChange={() => { }}
                         />
 
                         {isAuthenticated && (
@@ -128,7 +128,7 @@ export default function DepCard({
                                 onClick={() => onRequestDelete({
                                     departmentName: dep.group.name,
                                     route: route('departments.destroy', dep.group.id),
-                                    territory: dep.group.territory,
+                                    territory: territoryLabel,
                                     message: `Удалить отдел "${dep.group.name}"?`,
                                 })}
                                 title="Удалить отдел"
@@ -529,7 +529,7 @@ export default function DepCard({
                                                     onClick={() => onRequestDelete({
                                                         departmentName: dep.group.name,
                                                         route: route('phones.destroy', row.id),
-                                                        territory: dep.group.territory,
+                                                        territory: territoryLabel,
                                                         message: 'Удалить запись?',
                                                         phoneDetails: {
                                                             person: row.person,

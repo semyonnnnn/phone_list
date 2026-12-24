@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class PhoneUpdateRequest extends FormRequest
@@ -20,7 +21,7 @@ class PhoneUpdateRequest extends FormRequest
             // Validate group as an array with its sub-attributes
             'departments.*.group' => ['sometimes', 'array'],
             'departments.*.group.name' => ['sometimes', 'string', 'max:255'],
-            'departments.*.group.territory' => ['sometimes', 'string', 'max:255'],
+            'departments.*.group.territory_id' => ['sometimes', 'integer', Rule::exists('territories', 'id')],
 
             'departments.*.phones' => ['sometimes', 'array'],
 
@@ -52,8 +53,8 @@ class PhoneUpdateRequest extends FormRequest
             'departments.*.group.array' => 'Поле группы отдела должно быть массивом.',
             'departments.*.group.name.string' => 'Поле названия отдела должно быть строкой.',
             'departments.*.group.name.max' => 'Название отдела не должно превышать 255 символов.',
-            'departments.*.group.territory.string' => 'Поле территории должно быть строкой.',
-            'departments.*.group.territory.max' => 'Территория не должна превышать 255 символов.',
+            'departments.*.group.territory_id.integer' => 'Идентификатор территории должен быть целым числом.',
+            'departments.*.group.territory_id.exists' => 'Выбранная территория не найдена.',
 
             'departments.*.phones.array' => 'Поле телефонов должно быть массивом.',
 
@@ -83,15 +84,6 @@ class PhoneUpdateRequest extends FormRequest
         ];
     }
 
-    /**
-     * Cross-field checks that plain rule strings can't express:
-     *  1. A single phone can't be both boss and mini-boss at once.
-     *  2. At most one boss per department in this submission.
-     *     (No cap on mini-bosses — a department can have several.)
-     *
-     * Errors are keyed per-phone (departments.X.phones.Y.isBoss / .isMiniBoss)
-     * so the frontend can attribute each error to the exact cell that caused it.
-     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
@@ -110,7 +102,6 @@ class PhoneUpdateRequest extends FormRequest
                     $isBoss = !empty($phone['isBoss']);
                     $isMiniBoss = !empty($phone['isMiniBoss']);
 
-                    // Same person can't hold both roles simultaneously.
                     if ($isBoss && $isMiniBoss) {
                         $message = 'Сотрудник не может быть одновременно начальником и заместителем.';
                         $validator->errors()->add("departments.{$depIndex}.phones.{$phoneIndex}.isBoss", $message);

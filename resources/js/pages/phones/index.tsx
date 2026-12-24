@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 /////////////////////////////////////////////////
 import AppLayout from '@/layouts/app-layout';
 import DepCard from '@/pages/phones/partials/DepCard';
@@ -15,12 +15,18 @@ import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
 import { ForkVersionModal } from '@/pages/phones/partials/ForkVersionModal';
 import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
-import { TERRITORIES, TerritoryKey } from '@/types';
 import { VersionsRedirectButton } from '@/components/custom/VersionsRedirectButton';
+import { TerritoryItem } from '@/pages/versions/types';
 
 export default function Index(props: PhonePageProps) {
+    const rawTerritory = props.filters?.territory;
+    const normalizedTerritory: number | 'all' =
+        rawTerritory === undefined || rawTerritory === null || rawTerritory === 'all'
+            ? 'all'
+            : Number(rawTerritory);
+
     return (
-        <PhoneProvider initialTerritory={props.filters?.territory ?? 'all'}>
+        <PhoneProvider initialTerritory={normalizedTerritory}>
             <PhonesContent {...props} />
         </PhoneProvider>
     );
@@ -34,9 +40,20 @@ function PhonesContent({
     pagination,
     filters,
     flash,
-    territories,
+    territories: propTerritories,
     activeVersions,
 }: PhonePageProps) {
+    const { territories: sharedTerritories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
+
+    const territories: TerritoryItem[] = Array.isArray(propTerritories)
+        ? propTerritories
+        : sharedTerritories;
+
+    const getTerritoryName = (id: number): string =>
+        territories.find((t) => t.id === id)?.name ?? `#${id}`;
+
     const {
         data,
         searchQuery,
@@ -53,7 +70,6 @@ function PhonesContent({
         isMiniBossChanged,
         dropdownOptions,
         handleBossChange,
-        handleDownload,
         handleFieldChangeByIndices,
         handleSave,
         handleCancel,
@@ -61,7 +77,6 @@ function PhonesContent({
         pausePopupTimer,
         resumePopupTimer,
         handleGroupNameChange,
-        handleTerritoryChange,
         departmentNameWidth,
         columnWidths,
         isDatabaseEmpty,
@@ -76,14 +91,18 @@ function PhonesContent({
 
     const [isForkModalOpen, setIsForkModalOpen] = useState(false);
 
-    const currentTerritory = filters?.territory ?? 'all';
+    const rawTerritory = filters?.territory;
+    const currentTerritory: number | 'all' =
+        rawTerritory === undefined || rawTerritory === null || rawTerritory === 'all'
+            ? 'all'
+            : Number(rawTerritory);
 
     const lockedVersions = Object.values(activeVersions ?? {}).filter(
         (v): v is ActiveVersionInfo => Boolean(v && !v.is_manual)
     );
 
     const visibleLockedVersions = lockedVersions.filter(
-        (v) => currentTerritory === 'all' || v.territory === currentTerritory
+        (v) => currentTerritory === 'all' || v.territory_id === currentTerritory
     );
 
     const hasAnyManualCopy = lockedVersions.some(
@@ -94,7 +113,7 @@ function PhonesContent({
         auth.is_authenticated &&
         (currentTerritory === 'all'
             ? Object.values(activeVersions ?? {}).some((v) => v?.is_manual)
-            : Boolean(activeVersions?.[currentTerritory as TerritoryKey]?.is_manual));
+            : Boolean(activeVersions?.[currentTerritory]?.is_manual));
 
     const hasActiveSearchOrGroup =
         searchQuery.trim() !== '' || (selectedOption !== '' && selectedOption !== 'Все отделы');
@@ -102,9 +121,6 @@ function PhonesContent({
     const isCurrentTerritoryEmpty =
         isDatabaseEmpty ||
         (currentTerritory !== 'all' && data.departments.length === 0 && !hasActiveSearchOrGroup);
-
-    const missingTerritories: TerritoryKey[] =
-        currentTerritory !== 'all' ? [currentTerritory as TerritoryKey] : territories;
 
     const leftControls = (
         <>
@@ -175,9 +191,9 @@ function PhonesContent({
                 <div className="flex items-center justify-between gap-3 px-3 py-1 bg-[#fcf8e3] border border-[#9e8624] text-[#1a1a1a] text-[0.88rem] font-bold leading-tight">
                     <span className="truncate">
                         {visibleLockedVersions.length === 1
-                            ? `[!] ${TERRITORIES[visibleLockedVersions[0].territory] ?? visibleLockedVersions[0].territory.toUpperCase()}: файловая версия №${visibleLockedVersions[0].version_number} (${visibleLockedVersions[0].file_name}) — только чтение.`
+                            ? `[!] ${getTerritoryName(visibleLockedVersions[0].territory_id)}: файловая версия №${visibleLockedVersions[0].version_number} (${visibleLockedVersions[0].file_name}) — только чтение.`
                             : `[!] В режиме только чтения (${visibleLockedVersions.length}): ${visibleLockedVersions
-                                .map((v) => TERRITORIES[v.territory] ?? v.territory.toUpperCase())
+                                .map((v) => getTerritoryName(v.territory_id))
                                 .join(', ')}`}
                     </span>
 
@@ -201,7 +217,7 @@ function PhonesContent({
                 <EmptyDbPlaceholder
                     title={
                         currentTerritory !== 'all'
-                            ? `[!] Справочник (${TERRITORIES[currentTerritory as TerritoryKey] ?? currentTerritory.toUpperCase()}) пуст!`
+                            ? `[!] Справочник (${getTerritoryName(currentTerritory)}) пуст!`
                             : '[!] Справочник пуст!'
                     }
                 >
@@ -236,21 +252,20 @@ function PhonesContent({
                                 onAddPersonClick={() => setPersonModal({ isOpen: true, department: dep })}
                                 columnWidths={columnWidths}
                                 departmentNameWidth={departmentNameWidth}
-                                key={depIndex}
+                                key={dep.group.id ?? depIndex}
                                 depIndex={depIndex}
                                 bossChanged={bossChanged}
                                 isMiniBossChanged={isMiniBossChanged}
                                 dep={dep}
                                 isAuthenticated={
                                     auth.is_authenticated &&
-                                    Boolean(activeVersions?.[dep.group.territory as TerritoryKey]?.is_manual)
+                                    Boolean(activeVersions?.[dep.group.territory_id]?.is_manual)
                                 }
                                 onFieldChange={handleFieldChangeByIndices}
                                 onBossChange={handleBossChange}
                                 errors={errors}
                                 onGroupNameChange={handleGroupNameChange}
                                 territories={territories}
-                                handleTerritoryChange={handleTerritoryChange}
                                 onRequestDelete={setDeleteTarget}
                             />
                         ))}

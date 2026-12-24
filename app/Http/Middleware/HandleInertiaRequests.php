@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
                 'is_authenticated' => $request->user() !== null,
             ],
 
-
+            'territories' => fn() => \App\Models\Territory::ordered()->get(['id', 'name', 'sort_order']),
             'isDatabaseEmpty' => fn() => \App\Models\Phone::doesntExist(),
             'versions' => fn() => \App\Models\Version::all(),
             // Or if you actually need the full departments list across pages:

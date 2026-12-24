@@ -14,7 +14,7 @@ class Version extends Model
     public const MAX_MANUAL_VERSIONS_PER_FILE = 2;
 
     protected $fillable = [
-        'territory',
+        'territory_id',
         'version_number',
         'is_manual',
         'parent_version_id',
@@ -60,5 +60,10 @@ class Version extends Model
         return $this->hasMany(self::class, 'parent_version_id')
             ->where('is_manual', true)
             ->orderBy('version_number');
+    }
+
+    public function territory(): BelongsTo
+    {
+        return $this->belongsTo(Territory::class);
     }
 }

@@ -14,17 +14,24 @@ class DepartmentController extends Controller
     {
         $data = $request->validated();
 
-        $activeVersion = Version::where('territory', $data['territory'])
+        $activeVersion = Version::where('territory_id', $data['territory_id'])
             ->where('is_active', true)
             ->firstOrFail();
 
+        if (! $activeVersion->is_manual) {
+            return back()->withErrors([
+                'territory_id' => 'Нельзя добавить отдел в файловую версию (только чтение). Создайте ручную копию.',
+            ]);
+        }
+
         DB::transaction(function () use ($data, $activeVersion) {
             Department::create([
-                'version_id' => $activeVersion->id,
-                'name'       => trim($data['name']),
-                'territory'  => $data['territory'],
+                'version_id'   => $activeVersion->id,
+                'name'         => trim($data['name']),
+                'territory_id' => $data['territory_id'],
             ]);
 
+            $activeVersion->increment('departments_count');
             $activeVersion->update([
                 'last_update' => now(),
             ]);

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\Territory;
+use App\Models\Version;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,19 +15,26 @@ class DepartmentStoreRequest extends FormRequest
 
     public function rules(): array
     {
+        $territoryId = $this->integer('territory_id');
+        $activeVersionId = Version::where('territory_id', $territoryId)
+            ->where('is_active', true)
+            ->value('id');
+
         return [
             'name' => [
                 'required',
                 'string',
                 'max:255',
                 Rule::unique('departments', 'name')->where(
-                    fn($query) => $query->where('territory', $this->input('territory'))
+                    fn($query) => $query
+                        ->where('territory_id', $territoryId)
+                        ->where('version_id', $activeVersionId)
                 ),
             ],
-            'territory' => [
+            'territory_id' => [
                 'required',
-                'string',
-                Rule::in(Territory::keys()),
+                'integer',
+                Rule::exists('territories', 'id'),
             ],
         ];
     }
@@ -36,15 +43,13 @@ class DepartmentStoreRequest extends FormRequest
     {
         return [
             'name.required' => 'Укажите название отдела.',
-            'name.string' => 'Название отдела должно быть текстовым значением.',
-            'name.max' => 'Название отдела не должно превышать 255 символов.',
-            'name.unique' => 'Отдел с таким названием уже существует на выбранной территории.',
+            'name.string'   => 'Название отдела должно быть текстовым значением.',
+            'name.max'      => 'Название отдела не должно превышать 255 символов.',
+            'name.unique'   => 'Отдел с таким названием уже существует на выбранной территории.',
 
-            'territory.required' => 'Указание территории обязательно.',
-            'territory.string' => 'Территория должна быть текстовым значением!',
-            // Built from the enum's Russian values, so the text can't drift out of sync
-            // with the allowed list. Gives: "ЕКБ или КРГ".
-            'territory.in' => 'Территория может принимать значение только ' . implode(' или ', Territory::values()) . '.',
+            'territory_id.required' => 'Указание территории обязательно.',
+            'territory_id.integer'  => 'Идентификатор территории должен быть числом.',
+            'territory_id.exists'   => 'Выбранная территория не найдена.',
         ];
     }
 }

@@ -1,10 +1,16 @@
 import { DepartmentOption } from '../../types';
 
-export interface DepartmentValue {
+export type DepartmentValue = {
     id: number;
     name: string;
-    territory: string;
-}
+    territory_id: number;
+    territory?: {
+        id: number;
+        name: string;
+        sort_order: number;
+    };
+};
+
 
 export interface Option {
     label: string;

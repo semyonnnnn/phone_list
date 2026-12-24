@@ -1,16 +1,15 @@
-import { GlobalTerritoryKey, PageProps, TerritoryKey } from '@/types';
+import { PageProps } from '@/types';
 import { DepartmentGroup } from './partials/DepCard/types';
 import { DepartmentValue } from './partials/DepartmentDropdown/types';
 
 export interface ActiveVersionInfo {
     id: number;
-    territory: TerritoryKey;
+    territory_id: number;
     version_number: number;
     is_manual: boolean;
     file_name: string;
     manual_copies?: ManualCopyItem[];
 }
-
 
 export interface PhoneRecord {
     id?: number;
@@ -25,8 +24,6 @@ export interface PhoneRecord {
     [key: string]: any;
 }
 
-// One department card: its group plus its phone rows. Defined once so
-// PageProps and PhoneForm can't drift apart.
 export interface Department {
     group: DepartmentGroup;
     phones: PhoneRecord[];
@@ -50,19 +47,15 @@ export interface PhonePageProps extends PageProps {
     filters?: {
         search?: string;
         department?: string;
-        territory?: GlobalTerritoryKey;
+        territory?: number | 'all';
     };
-    activeVersions: Partial<Record<TerritoryKey, ActiveVersionInfo>>;
+    activeVersions: Partial<Record<number, ActiveVersionInfo>>;
 }
 
-// Form shape for useForm<PhoneForm>. Without this export, `data` in the hook
-// became `any`, and that caused the "implicitly has an 'any' type" errors.
-// `territory` is TerritoryKey, not GlobalTerritoryKey: it is the upload target,
-// and 'all' is not a valid target.
 export interface PhoneForm {
     departments: Department[];
-    territory: TerritoryKey;
-    [key: string]: any; // satisfies Inertia's FormDataType constraint
+    territory_id: number;
+    [key: string]: any;
 }
 
 export const PAGE_STYLE: React.CSSProperties = {

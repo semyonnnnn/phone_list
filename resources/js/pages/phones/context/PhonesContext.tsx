@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { GlobalTerritoryKey } from '@/types';
 import { ActivePicker, PickerColumn } from '@/pages/phones/types';
 
+export type TerritoryFilterValue = number | 'all';
+
 interface PhoneContextType {
-    globalTerritoryValue: GlobalTerritoryKey;
-    setGlobalTerritoryValue: React.Dispatch<React.SetStateAction<GlobalTerritoryKey>>;
+    globalTerritoryValue: TerritoryFilterValue;
+    setGlobalTerritoryValue: React.Dispatch<React.SetStateAction<TerritoryFilterValue>>;
     activePicker: ActivePicker;
     togglePicker: (depKey: string | number, column: PickerColumn) => void;
     closePicker: () => void;
@@ -14,16 +15,15 @@ const PhoneContext = createContext<PhoneContextType | undefined>(undefined);
 
 interface PhoneProviderProps {
     children: ReactNode;
-    initialTerritory?: GlobalTerritoryKey;
+    initialTerritory?: TerritoryFilterValue;
 }
 
 export function PhoneProvider({
     children,
-    initialTerritory = 'all'
+    initialTerritory = 'all',
 }: PhoneProviderProps) {
-    const [globalTerritoryValue, setGlobalTerritoryValue] = useState<GlobalTerritoryKey>(
-        initialTerritory
-    );
+    const [globalTerritoryValue, setGlobalTerritoryValue] =
+        useState<TerritoryFilterValue>(initialTerritory);
     const [activePicker, setActivePicker] = useState<ActivePicker>(null);
 
     const togglePicker = (depKey: string | number, column: PickerColumn) => {

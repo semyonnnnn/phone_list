@@ -1,25 +1,28 @@
-import { GLOBAL_TERRITORIES, GlobalTerritoryKey } from "@/types";
-import { usePhoneContext } from "@/pages/phones/context/PhonesContext";
+import { usePage } from '@inertiajs/react';
+import { usePhoneContext, TerritoryFilterValue } from '@/pages/phones/context/PhonesContext';
+import { TerritoryItem } from '@/pages/versions/types';
 
 export function GlobalSwitch() {
     const { globalTerritoryValue, setGlobalTerritoryValue } = usePhoneContext();
-    // Keys of the object, in declaration order: ekb -> krg -> all.
-    // Cast is needed because Object.keys always returns string[].
-    // It must be GlobalTerritoryKey[] (not TerritoryKey[]) so 'all' is part of the cycle.
-    const keys = Object.keys(GLOBAL_TERRITORIES) as GlobalTerritoryKey[];
+    const { territories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
 
-    // Next key in the cycle; % wraps from the last one ('all') back to the first ('ekb').
-    const nextKey = keys[(keys.indexOf(globalTerritoryValue) + 1) % keys.length];
+    const options: Array<{ id: TerritoryFilterValue; label: string }> = [
+        ...territories.map((t) => ({ id: t.id, label: t.name })),
+        { id: 'all', label: 'ВСЕ' },
+    ];
 
-    // No type annotation on purpose: these are display strings ('ЕКБ' | 'КРГ' | 'ВСЕ'),
-    // not keys, and inference gets that right.
-    const label = GLOBAL_TERRITORIES[globalTerritoryValue];
-    const nextLabel = GLOBAL_TERRITORIES[nextKey];
+    const currentIdx = options.findIndex((o) => o.id === globalTerritoryValue);
+    const safeIdx = currentIdx >= 0 ? currentIdx : options.length - 1;
+    const nextOption = options[(safeIdx + 1) % options.length];
+    const label = options[safeIdx]?.label ?? 'ВСЕ';
+    const nextLabel = nextOption?.label ?? 'ВСЕ';
 
     return (
         <button
             type="button"
-            onClick={() => setGlobalTerritoryValue(nextKey)}
+            onClick={() => setGlobalTerritoryValue(nextOption.id)}
             aria-label={`Территория: ${label}. Переключить на ${nextLabel}`}
             title={`Переключить на ${nextLabel}`}
             className={[

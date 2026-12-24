@@ -8,7 +8,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 ///////////////////////////////////////////////
 use App\Models\Phone;
 use App\Models\Department;
-use App\Enums\Territory;
 
 class PhoneRepository
 {
@@ -16,14 +15,10 @@ class PhoneRepository
      * Make the phones table match the given rows exactly:
      * insert new, update existing, delete everything else.
      */
-    // $territory scopes both the lookup and the delete to one territory,
-    // so uploading 'krg' can never touch 'ekb'.
-    public function sync(array $rows, string $territory): void
+    public function sync(array $rows, int $territoryId): void
     {
-        DB::transaction(function () use ($rows, $territory) {
-            // Ids of every department in this territory. PhoneService creates the departments
-            // before calling sync(), so the ones from this very upload are already included.
-            $territoryDepartmentIds = Department::where('territory', $territory)->pluck('id');
+        DB::transaction(function () use ($rows, $territoryId) {
+            $territoryDepartmentIds = Department::where('territory_id', $territoryId)->pluck('id');
 
             foreach ($rows as $row) {
                 $phone = Phone::where('file_id', $row['file_id'])
@@ -31,8 +26,6 @@ class PhoneRepository
                     ->first();
 
                 if ($phone) {
-                    // Same four columns as before, so cabinet, ip and the boss flags
-                    // edited in the app survive a re-upload.
                     $phone->update([
                         'department_id' => $row['department_id'],
                         'person'        => $row['person'],
@@ -64,7 +57,6 @@ class PhoneRepository
         return Phone::count();
     }
 
-
     public function paginate(?string $search, ?string $department, ?string $territory, array $activeVersionIds, int $perPage): LengthAwarePaginator
     {
         $isAuthenticated = Auth::check();
@@ -72,25 +64,23 @@ class PhoneRepository
 
         $query = Department::query()
             ->{$joinMethod}('phones', 'phones.department_id', '=', 'departments.id')
+            ->leftJoin('territories', 'territories.id', '=', 'departments.territory_id')
             ->whereIn('departments.version_id', $activeVersionIds)
             ->select(
                 'phones.*',
                 'departments.id as department_id',
                 'departments.name as group',
-                'departments.territory as territory'
+                'departments.territory_id as territory_id',
+                'territories.name as territory_name'
             );
 
-
-        if ($territory !== null && in_array($territory, Territory::keys(), true)) {
-            $query->where('departments.territory', $territory);
+        if ($territory !== null && $territory !== 'all' && ctype_digit($territory)) {
+            $query->where('departments.territory_id', (int) $territory);
         }
 
-        $territories = Territory::keys();
-        $placeholders = implode(', ', array_fill(0, count($territories), '?'));
-
         $query
-            ->orderByRaw("FIELD(departments.territory, {$placeholders})", $territories)
-            ->orderByRaw('departments.territory = ? DESC', [Department::getFirst()])
+            ->orderBy('territories.sort_order')
+            ->orderBy('departments.territory_id')
             ->orderByRaw('departments.name = ? DESC', [Department::getFirst()])
             ->orderBy('departments.name')
             ->orderBy('departments.id');
@@ -111,19 +101,13 @@ class PhoneRepository
         return $query->paginate($perPage)->withQueryString();
     }
 
-
-    // Used by PhoneService::update() to find a card's department through its first
-    // phone, because the payload carries no department id.
     public function departmentIdOf(int $phoneId): ?int
     {
         $id = Phone::whereKey($phoneId)->value('department_id');
 
-        // value() can return a numeric string depending on the PDO setup,
-        // so cast explicitly instead of relying on PHP's coercion.
         return $id === null ? null : (int) $id;
     }
 
-    // The only columns the user edits by hand. isBoss is written by setBoss() below.
     public function updateEditable(
         int $id,
         ?string $cabinet,
@@ -139,11 +123,11 @@ class PhoneRepository
             'cabinet'    => $cabinet,
             'ip'         => $ip,
             'isMiniBoss' => $isMiniBoss,
-            'person' => $person,
-            'phone' => $phone,
-            'extension' => $extension,
-            'position' => $position,
-            'comment' => $comment,
+            'person'     => $person,
+            'phone'      => $phone,
+            'extension'  => $extension,
+            'position'   => $position,
+            'comment'    => $comment,
         ]);
     }
 
@@ -151,12 +135,9 @@ class PhoneRepository
     {
         $departmentId = $this->departmentIdOf($bossId);
 
-        // Reset the whole department in the DB, not just the payload, because
-        // an active search means the payload may not include the old boss.
         Phone::where('department_id', $departmentId)->update(['isBoss' => false]);
         Phone::whereKey($bossId)->update(['isBoss' => true]);
     }
-
 
     public function syncForVersion(array $phoneRows, int $versionId): void
     {

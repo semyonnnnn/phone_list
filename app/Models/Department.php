@@ -20,7 +20,7 @@ class Department extends Model
     protected $fillable = [
         'name',
         'file_id',
-        'territory',
+        'territory_id',
         'version_id'
     ];
 
@@ -32,5 +32,10 @@ class Department extends Model
     public function version(): BelongsTo
     {
         return $this->belongsTo(Version::class);
+    }
+
+    public function territory(): BelongsTo
+    {
+        return $this->belongsTo(Territory::class);
     }
 }

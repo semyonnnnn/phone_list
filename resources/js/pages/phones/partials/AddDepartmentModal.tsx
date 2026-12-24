@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { router, useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { IconPlus, IconX, IconExclamationCircle, IconArrowsLeftRight } from '@tabler/icons-react';
 import {
     Dialog,
@@ -9,21 +9,28 @@ import {
     DialogFooter,
     DialogClose,
 } from '@/components/ui/dialog';
-import { TerritoryKey } from '@/types';
+import { TerritoryItem } from '@/pages/versions/types';
+
 interface AddDepartmentModalProps {
     isOpen: boolean;
     onClose: () => void;
-    defaultTerritory?: TerritoryKey;
+    defaultTerritoryId?: number;
 }
 
 export function AddDepartmentModal({
     isOpen,
     onClose,
-    defaultTerritory = 'ekb',
+    defaultTerritoryId,
 }: AddDepartmentModalProps) {
+    const { territories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
+
+    const fallbackTerritoryId = defaultTerritoryId ?? territories[0]?.id ?? 1;
+
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         name: '',
-        territory: defaultTerritory,
+        territory_id: fallbackTerritoryId,
     });
 
     useEffect(() => {
@@ -31,10 +38,10 @@ export function AddDepartmentModal({
             clearErrors();
             setData({
                 name: '',
-                territory: defaultTerritory,
+                territory_id: fallbackTerritoryId,
             });
         }
-    }, [isOpen, defaultTerritory]);
+    }, [isOpen, fallbackTerritoryId]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -48,8 +55,17 @@ export function AddDepartmentModal({
         });
     };
 
-    const toggleTerritory = () => {
-        setData('territory', data.territory === 'ekb' ? 'krg' : 'ekb');
+    const currentIndex = territories.findIndex((t) => t.id === data.territory_id);
+    const safeIndex = currentIndex >= 0 ? currentIndex : 0;
+    const currentTerritory = territories[safeIndex];
+    const nextTerritory = territories.length > 0
+        ? territories[(safeIndex + 1) % territories.length]
+        : undefined;
+
+    const cycleTerritory = () => {
+        if (nextTerritory) {
+            setData('territory_id', nextTerritory.id);
+        }
     };
 
     const buttonBaseClass =
@@ -64,15 +80,12 @@ export function AddDepartmentModal({
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
             <DialogContent
-                // Hide shadcn's default rounded close icon so we can use our sharp checkerboard header close button
                 className="p-0 border border-[#ccc] bg-[#f5f5f5] text-[#111] shadow-[8px_8px_0px_rgba(0,0,0,0.6)] sm:max-w-[480px] overflow-visible [&>button]:hidden"
                 style={{ borderRadius: 0, fontFamily: '"Courier New", Courier, monospace' }}
             >
-                {/* Signature white L-brackets matching DepCard */}
                 <div className="absolute -top-3 -right-3 w-[30px] h-[30px] border-4 border-white border-b-0 border-l-0 z-20 pointer-events-none" />
                 <div className="absolute -bottom-3 -left-3 w-[30px] h-[30px] border-4 border-white border-t-0 border-r-0 z-20 pointer-events-none" />
 
-                {/* Checkerboard Header matching DepCard */}
                 <DialogHeader
                     className="p-2.5 flex flex-row items-center justify-between space-y-0 border-b border-[#ccc]"
                     style={{
@@ -96,9 +109,7 @@ export function AddDepartmentModal({
                     </DialogClose>
                 </DialogHeader>
 
-                {/* Form Body */}
                 <form onSubmit={handleSubmit} className="p-5 space-y-5">
-                    {/* Department Name */}
                     <div className="space-y-1.5">
                         <label
                             htmlFor="dep-name"
@@ -124,7 +135,6 @@ export function AddDepartmentModal({
                         )}
                     </div>
 
-                    {/* Territory Switch matching DepCard's ЕКБ / КРГ toggle */}
                     <div className="space-y-1.5">
                         <span className="block text-[0.95rem] font-bold uppercase tracking-wider text-[#333]">
                             Территория
@@ -132,26 +142,23 @@ export function AddDepartmentModal({
                         <div className="flex items-center gap-3">
                             <button
                                 type="button"
-                                onClick={toggleTerritory}
-                                className="bg-[#1c1c1c] text-white border border-black px-4 py-2 text-[1rem] font-bold flex items-center gap-2.5 hover:bg-[#333] transition-colors cursor-pointer"
+                                onClick={cycleTerritory}
+                                disabled={territories.length <= 1}
+                                className="bg-[#1c1c1c] text-white border border-black px-4 py-2 text-[1rem] font-bold flex items-center gap-2.5 hover:bg-[#333] transition-colors cursor-pointer disabled:cursor-default disabled:opacity-80"
                                 style={{ borderRadius: 0 }}
                             >
-                                <span>{data.territory === 'ekb' ? 'ЕКБ' : 'КРГ'}</span>
-                                <IconArrowsLeftRight size={15} stroke={2} />
+                                <span>{currentTerritory?.name ?? `#${data.territory_id}`}</span>
+                                {territories.length > 1 && <IconArrowsLeftRight size={15} stroke={2} />}
                             </button>
-                            <span className="text-[0.85rem] text-[#555]">
-                                {data.territory === 'ekb' ? 'Екатеринбург' : 'Курган'}
-                            </span>
                         </div>
-                        {errors.territory && (
+                        {errors.territory_id && (
                             <div className="flex items-center gap-1.5 text-red-600 text-[0.8rem] font-bold pt-0.5">
                                 <IconExclamationCircle size={14} stroke={2.5} />
-                                <span>{errors.territory}</span>
+                                <span>{errors.territory_id}</span>
                             </div>
                         )}
                     </div>
 
-                    {/* Footer Buttons matching DepCard's clipped-corner buttons */}
                     <DialogFooter className="pt-2 flex flex-row justify-end gap-3 border-t border-[#ccc]/70">
                         <button
                             type="button"

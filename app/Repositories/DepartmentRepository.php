@@ -5,7 +5,7 @@ namespace App\Repositories;
 use Illuminate\Support\Facades\DB;
 /////////////////////////////////
 use App\Models\Department;
-use App\Enums\Territory;
+use App\Models\Territory;
 
 class DepartmentRepository
 {
@@ -18,13 +18,10 @@ class DepartmentRepository
         $ids = [];
 
         foreach ($fileNames as $fileName) {
-            // 1st: a department already linked to this file string, even if you renamed it since.
-            // 2nd: a department whose display name equals it (e.g. made by hand with the same name).
             $department = Department::where('file_name', $fileName)->first()
                 ?? Department::where('name', $fileName)->first();
 
             if ($department) {
-                // Link it to the file string. `name` is not touched, so hand renames survive uploads.
                 $department->update(['file_name' => $fileName]);
             } else {
                 $department = Department::create(['name' => $fileName, 'file_name' => $fileName]);
@@ -38,40 +35,37 @@ class DepartmentRepository
 
     public function namesOrdered(): array
     {
-        $territories = Territory::keys();
-        $placeholders = implode(', ', array_fill(0, count($territories), '?'));
-
-
-
-
-        return Department::whereRelation('version', 'is_active', true)->orderByRaw(
-            "FIELD(territory, {$placeholders})",
-            $territories
-        )
+        return Department::query()
+            ->whereRelation('version', 'is_active', true)
+            ->orderBy(
+                Territory::select('sort_order')
+                    ->whereColumn('territories.id', 'departments.territory_id')
+                    ->limit(1)
+            )
+            ->orderBy('territory_id')
             ->orderByRaw('name = ? DESC', [Department::getFirst()])
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'territory'])
+            ->with('territory:id,name,sort_order')
+            ->get(['id', 'name', 'territory_id'])
             ->toArray();
     }
 
-    public function syncByName(array $names, string $territory, int $versionId): array
+    public function syncByName(array $names, int $territoryId, int $versionId): array
     {
         $ids = [];
 
         foreach ($names as $name) {
             $department = Department::where('version_id', $versionId)
                 ->where('name', $name)
-                ->where('territory', $territory)
+                ->where('territory_id', $territoryId)
                 ->first();
 
-            if (!$department) {
+            if (! $department) {
                 $department = new Department();
                 $department->version_id = $versionId;
                 $department->name = $name;
-                $department->territory = $territory;
-
-
+                $department->territory_id = $territoryId;
                 $department->save();
             }
 
@@ -81,25 +75,26 @@ class DepartmentRepository
         return $ids;
     }
 
-
     public function uniqueBindExists(array $group, ?int $departmentId, array $activeVersionIds): bool
     {
         return Department::where('name', $group['name'])
-            ->where('territory', $group['territory'])
+            ->where('territory_id', $group['territory_id'])
             ->whereIn('version_id', $activeVersionIds)
             ->whereKeyNot($departmentId)
             ->exists();
     }
 
-
     public function change(int $departmentId, array $group): void
     {
-        Department::whereKey($departmentId)->update(['name' => $group['name'], 'territory' => $group['territory']]);
+        Department::whereKey($departmentId)->update([
+            'name' => $group['name'],
+            'territory_id' => $group['territory_id'],
+        ]);
     }
 
-    public function deleteOrphaned(string $territory): void
+    public function deleteOrphaned(int $territoryId): void
     {
-        Department::where('territory', $territory)
+        Department::where('territory_id', $territoryId)
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))
                     ->from('phones')

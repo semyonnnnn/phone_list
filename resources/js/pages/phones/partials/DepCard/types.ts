@@ -1,5 +1,6 @@
 import { DeleteTarget } from '@/pages/phones/types';
-import type { TerritoryKey } from '@/types';
+import { TerritoryItem } from '@/pages/versions/types';
+
 export interface PhoneRecord {
     id?: number;
     person: string;
@@ -22,7 +23,7 @@ export interface Department {
 }
 
 export interface DepCardProps {
-    territories: [string, string];
+    territories?: TerritoryItem[];
     dep: Department;
     depIndex: number;
     isAuthenticated: boolean;
@@ -33,7 +34,6 @@ export interface DepCardProps {
     bossChanged: boolean;
     isMiniBossChanged: boolean;
     onGroupNameChange?: (depIndex: number, newGroupName: string) => void;
-    handleTerritoryChange: (depIndex: number, territory: TerritoryKey) => void; // NEW
     errors: Partial<Record<string, string>>;
     departmentNameWidth: number;
     columnWidths: {
@@ -51,7 +51,7 @@ export interface GroupNameInputProps {
     onCommit: (val: string) => void;
     onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
     onBlur?: React.FocusEventHandler<HTMLInputElement>;
-    departmentNameWidth: number;
+    departmentNameWidth?: number;
 }
 
 export interface DebouncedInputProps {
@@ -65,11 +65,13 @@ export interface DebouncedInputProps {
 export type DepartmentGroup = {
     id: number;
     name: string;
-    territory: TerritoryKey;
+    territory_id: number;
+    territory_name?: string;
+    version?: number;
 };
 
 export interface TerritorySwitchProps {
-    value: TerritoryKey;
-    onChange: (value: TerritoryKey) => void;
+    value: number;
+    onChange: (value: number) => void;
     isAuthenticated: boolean;
 }

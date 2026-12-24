@@ -15,9 +15,8 @@ class FileController extends Controller
     public function upload(FileUploadRequest $r, PhoneService $service)
     {
         try {
-            $service->upload($r->file('file'), $r->territory);
+            $service->upload($r->file('file'), $r->integer('territory'), $r->input('comment'));
         } catch (RuntimeException $e) {
-            // Same JSON response as before, so frontend behavior doesn't change.
             return response()->json([
                 'message' => 'Не удалось связаться с Python-сервером.',
                 'error' => $e->getMessage(),
@@ -26,6 +25,7 @@ class FileController extends Controller
 
         return redirect()->back()->with('success', 'Файл успешно обработан и база данных синхронизирована.');
     }
+
 
     public function download(PhoneService $s)
     {
