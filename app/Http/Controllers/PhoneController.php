@@ -76,23 +76,30 @@ class PhoneController extends Controller
         $data = $r->validated();
         $department = Department::findOrFail($data['department_id']);
 
-        DB::transaction(function () use ($data, $department) {
-            Phone::create([
-                'version_id'    => $department->version_id,
-                'department_id' => $department->id,
-                'person'        => $data['person'],
-                'extension'     => $data['extension'],
-                'phone'         => $data['phone'],
-                'cabinet'       => $data['cabinet'],
-                'ip'            => $data['ip'],
-                'isBoss'        => $data['isBoss'],
-                'isMiniBoss'    => $data['isMiniBoss'],
-            ]);
+        try {
+            DB::transaction(function () use ($data, $department) {
+                Phone::create([
+                    'version_id'    => $department->version_id,
+                    'department_id' => $department->id,
+                    'person'        => $data['person'],
+                    'extension'     => $data['extension'],
+                    'phone'         => $data['phone'],
+                    'cabinet'       => $data['cabinet'],
+                    'ip'            => $data['ip'],
+                    'isBoss'        => $data['isBoss'],
+                    'isMiniBoss'    => $data['isMiniBoss'],
+                ]);
 
-            Version::where('id', $department->version_id)->update([
-                'last_update' => now(),
+                Version::where('id', $department->version_id)->update([
+                    'last_update' => now(),
+                ]);
+            });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'extension' => 'Запись с таким телефоном и добавочным номером уже существует в этой версии.',
             ]);
-        });
+        }
+
 
         return back()->with('success', 'Запись успешно добавлена.');
     }

@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Phone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+///////////////////////////////////
+use App\Models\Phone;
+use App\Models\Department;
 
 class PhoneStoreRequest extends FormRequest
 {
@@ -17,17 +19,30 @@ class PhoneStoreRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
+            'phone'     => trim((string) ($this->input('phone') ?? '')),
             'extension' => trim((string) ($this->input('extension') ?? '')),
         ]);
     }
 
+
     public function rules(): array
     {
+        $versionId = Department::whereKey($this->input('department_id'))->value('version_id');
+
         return [
             'department_id' => ['required', 'integer', Rule::exists('departments', 'id')],
             'person'        => ['required', 'string', 'max:255'],
-            'phone'         => ['required', 'string', 'max:255'],
-            'extension'     => ['nullable', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:255'],
+            'extension' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('phones', 'extension')->where(
+                    fn($query) => $query
+                        ->where('version_id', $versionId)
+                        ->where('phone', $this->input('phone'))
+                ),
+            ],
             'cabinet'       => ['nullable', 'string', 'max:255'],
             'ip'            => ['nullable', 'string', 'max:255'],
             'isBoss'        => ['nullable', 'boolean'],
@@ -42,25 +57,10 @@ class PhoneStoreRequest extends FormRequest
                 return;
             }
 
-            $person    = trim((string) $this->input('person'));
-            $extension = trim((string) ($this->input('extension') ?? ''));
-            $deptId    = (int) $this->input('department_id');
-            $isBoss    = (bool) $this->input('isBoss');
-            $isMini    = (bool) $this->input('isMiniBoss');
+            $deptId = (int) $this->input('department_id');
+            $isBoss = (bool) $this->input('isBoss');
+            $isMini = (bool) $this->input('isMiniBoss');
 
-            // 1. Enforce unique (person, extension) matching your DB unique index
-            $duplicate = Phone::where('person', $person)
-                ->where('extension', $extension)
-                ->with('department')
-                ->first();
-
-            if ($duplicate) {
-                $deptName = $duplicate->department?->name ?? 'другом отделе';
-                $validator->errors()->add(
-                    'person',
-                    "Сотрудник с таким ФИО и добавочным уже существует в отделе «{$deptName}»."
-                );
-            }
 
             // 2. Cannot be both Boss and Mini-Boss
             if ($isBoss && $isMini) {
@@ -97,6 +97,7 @@ class PhoneStoreRequest extends FormRequest
 
             'extension.string'       => 'Добавочный должен быть текстовым значением.',
             'extension.max'          => 'Добавочный не должен превышать 255 символов.',
+            'extension.unique' => 'Запись с таким телефоном и добавочным номером уже существует в этой версии.',
 
             'cabinet.string'         => 'Кабинет должен быть текстовым значением.',
             'cabinet.max'            => 'Кабинет не должен превышать 255 символов.',
