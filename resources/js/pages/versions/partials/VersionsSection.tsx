@@ -5,6 +5,7 @@ import {
     Trash2,
     CheckCircle2,
     FileSpreadsheet,
+    CopyPlus,
 } from "lucide-react";
 import {
     IconX,
@@ -18,7 +19,9 @@ import {
     TERRITORIES,
 } from "@/types";
 import { ChangesModal } from "@/components/custom/ChangesModal";
-import { VersionItem } from "@/pages/versions/index";
+import { ForkVersionModal } from "@/pages/phones/partials/ForkVersionModal";
+import { ActiveVersionInfo } from "@/pages/phones/types";
+import { VersionItem } from "@/pages/versions/types";
 
 type VersionCommentsForm = {
     comments: Record<number, string>;
@@ -227,7 +230,7 @@ function SharedColGroup() {
             <col className="w-35" />
             <col className="w-32.5" />
             <col className="w-31.25" />
-            <col className="w-50" />
+            <col className="w-56" />
         </colgroup>
     );
 }
@@ -238,6 +241,7 @@ function VersionRow({
     isGroupBoundary,
     onCommentChange,
     onRestore,
+    onFork,
     onDelete,
 }: {
     item: VersionItem;
@@ -245,6 +249,7 @@ function VersionRow({
     isGroupBoundary?: boolean;
     onCommentChange: (id: number, comment: string) => void;
     onRestore: (item: VersionItem) => void;
+    onFork: (item: VersionItem) => void;
     onDelete: (item: VersionItem) => void;
 }) {
     const isKrg = item.territory === "krg";
@@ -359,23 +364,34 @@ function VersionRow({
 
             {/* Действия */}
             <td className="whitespace-nowrap px-2.5 py-2 text-right">
-                <div className="inline-flex items-center justify-end gap-1.5">
-                    {item.is_active && (
-                        <span className="mr-1 select-none text-[0.82rem] font-bold text-[#666]">
-                            [версия в работе]
-                        </span>
-                    )}
+                <div className="inline-flex items-start justify-end gap-1.5">
+                    <div className="flex flex-col items-stretch gap-1">
+                        {item.is_active ? (
+                            <span className="flex h-8 items-center justify-end pr-1 select-none text-[0.82rem] font-bold text-[#666]">
+                                [версия в работе]
+                            </span>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => onRestore(item)}
+                                className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 border border-black bg-[#222] px-2.5 text-[0.85rem] font-bold text-white transition-colors hover:bg-white hover:text-black"
+                            >
+                                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                                <span>Восстановить</span>
+                            </button>
+                        )}
 
-                    {!item.is_active && (
-                        <button
-                            type="button"
-                            onClick={() => onRestore(item)}
-                            className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 border border-black bg-[#222] px-2.5 text-[0.9rem] font-bold text-white transition-colors hover:bg-white hover:text-black"
-                        >
-                            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                            <span>Восстановить</span>
-                        </button>
-                    )}
+                        {!item.is_manual && (
+                            <button
+                                type="button"
+                                onClick={() => onFork(item)}
+                                className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 border border-[#9e8624] bg-[#f3d458] px-2.5 text-[0.85rem] font-bold text-[#1a1a1a] transition-colors hover:bg-[#e5c23b]"
+                            >
+                                <CopyPlus className="h-3.5 w-3.5 shrink-0" />
+                                <span>Создать копию</span>
+                            </button>
+                        )}
+                    </div>
 
                     <button
                         type="button"
@@ -404,6 +420,7 @@ export function VersionsSection({
     isAuthenticated,
 }: VersionsSectionProps) {
     const [deleteTarget, setDeleteTarget] = useState<VersionItem | null>(null);
+    const [forkTarget, setForkTarget] = useState<VersionItem | null>(null);
     const [territoryFilter, setTerritoryFilter] = useState<GlobalTerritoryKey>("all");
 
     const { data, setData, patch, processing } = useForm<VersionCommentsForm>({
@@ -452,6 +469,17 @@ export function VersionsSection({
         );
     };
 
+    const modalForkVersions: ActiveVersionInfo[] = forkTarget
+        ? [
+            {
+                ...(forkTarget as unknown as ActiveVersionInfo),
+                manual_copies: versions.filter(
+                    (v) => v.is_manual && v.parent_version_id === forkTarget.id
+                ) as unknown as ActiveVersionInfo["manual_copies"],
+            },
+        ]
+        : [];
+
     const filteredVersions = versions.filter(
         (v) => territoryFilter === "all" || v.territory === territoryFilter
     );
@@ -475,6 +503,13 @@ export function VersionsSection({
                 target={deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
+            />
+
+            <ForkVersionModal
+                isOpen={forkTarget !== null}
+                versions={modalForkVersions}
+                initialTerritory={forkTarget?.territory ?? "all"}
+                onClose={() => setForkTarget(null)}
             />
 
             {/* Панель фильтрации по территории */}
@@ -528,6 +563,7 @@ export function VersionsSection({
                                                     comment={data.comments[item.id] ?? item.comment ?? ""}
                                                     onCommentChange={handleCommentChange}
                                                     onRestore={handleRestore}
+                                                    onFork={setForkTarget}
                                                     onDelete={setDeleteTarget}
                                                 />
                                             ))}
@@ -564,6 +600,7 @@ export function VersionsSection({
                                                     isGroupBoundary={isGroupBoundary}
                                                     onCommentChange={handleCommentChange}
                                                     onRestore={handleRestore}
+                                                    onFork={setForkTarget}
                                                     onDelete={setDeleteTarget}
                                                 />
                                             );
@@ -601,6 +638,7 @@ export function VersionsSection({
                                                     isGroupBoundary={isGroupBoundary}
                                                     onCommentChange={handleCommentChange}
                                                     onRestore={handleRestore}
+                                                    onFork={setForkTarget}
                                                     onDelete={setDeleteTarget}
                                                 />
                                             );

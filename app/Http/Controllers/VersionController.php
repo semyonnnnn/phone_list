@@ -93,71 +93,84 @@ class VersionController extends Controller
 
     public function fork(Version $version)
     {
-        // 1. Find the root file-based version (whether $version is the file itself or Manual 1)
-        $rootFileVersionId = $version->is_manual
-            ? $version->parent_version_id
-            : $version->id;
-
-        if (! $rootFileVersionId) {
-            return back()->with('error', 'Не удалось определить исходную файловую версию.');
+        if ($version->is_manual) {
+            return back()->with('error', 'Ручную копию можно создать только из исходной файловой версии.');
         }
 
-        // 2. Enforce max 2 manual versions per file version
-        $manualCount = Version::where('parent_version_id', $rootFileVersionId)
-            ->where('is_manual', true)
-            ->count();
+        $rootFileVersionId = $version->id;
 
-        if ($manualCount >= 2) {
-            return back()->with('error', 'Для этой файловой версии уже создано максимум 2 ручные копии.');
-        }
-
-        // 3. Determine which manual copy this is (1 or 2) and format territory label
-        $manualIndex = $manualCount + 1;
         $territoryLabel = match (strtolower($version->territory)) {
             'ekb' => 'ЕКБ',
             'krg' => 'КРГ',
             default => mb_strtoupper($version->territory),
         };
 
-        DB::transaction(function () use ($version, $rootFileVersionId, $manualIndex, $territoryLabel) {
-            // 4. Deactivate current active version(s) for this territory
-            Version::where('territory', $version->territory)
-                ->where('is_active', true)
-                ->update(['is_active' => false]);
+        try {
+            $manualIndex = DB::transaction(function () use ($version, $rootFileVersionId, $territoryLabel) {
+                // 3. Lock the root file version row to eliminate race conditions (parallel requests wait here)
+                $rootVersion = Version::where('id', $rootFileVersionId)
+                    ->lockForUpdate()
+                    ->first();
 
-            // 5. Calculate next version_number for this territory
-            $nextVersionNumber = (Version::where('territory', $version->territory)->max('version_number') ?? 0) + 1;
-
-            // 6. Create the new manual version
-            $newVersion = Version::create([
-                'territory'         => $version->territory,
-                'version_number'    => $nextVersionNumber,
-                'is_manual'         => true,
-                'parent_version_id' => $rootFileVersionId,
-                'file_name'         => $version->file_name,
-                'comment'           => "[{$territoryLabel}] {$manualIndex}-я ручная копия (из версии №{$version->version_number})",
-                'records_count'     => $version->records_count,
-                'departments_count' => $version->departments_count,
-                'is_active'         => true,
-                'last_update'       => now(),
-            ]);
-
-            // 7. Deep-copy departments and their phones
-            $version->load('departments.phones');
-
-            foreach ($version->departments as $department) {
-                $newDepartment = $department->replicate(['version_id']);
-                $newDepartment->version_id = $newVersion->id;
-                $newDepartment->save();
-
-                foreach ($department->phones as $phone) {
-                    $newPhone = $phone->replicate(['version_id', 'department_id']);
-                    $newPhone->version_id = $newVersion->id;
-                    $newPhone->department_id = $newDepartment->id;
-                    $newPhone->save();
+                if (! $rootVersion) {
+                    throw new \DomainException('Исходная файловая версия не найдена.');
                 }
-            }
-        });
+
+
+                // 5. Enforce max 2 manual versions safely inside the lock
+                $manualCount = Version::where('parent_version_id', $rootFileVersionId)
+                    ->where('is_manual', true)
+                    ->count();
+
+                if ($manualCount >= 2) {
+                    throw new \DomainException('Для этой файловой версии уже создано максимум 2 ручные копии.');
+                }
+
+                $manualIndex = $manualCount + 1;
+
+                // 6. Deactivate current active version(s) for this territory
+                Version::where('territory', $version->territory)
+                    ->where('is_active', true)
+                    ->update(['is_active' => false]);
+
+                // 7. Calculate next version_number for this territory
+                $nextVersionNumber = (Version::where('territory', $version->territory)->max('version_number') ?? 0) + 1;
+
+                // 8. Create the new manual version
+                $newVersion = Version::create([
+                    'territory'         => $version->territory,
+                    'version_number'    => $nextVersionNumber,
+                    'is_manual'         => true,
+                    'parent_version_id' => $rootFileVersionId,
+                    'file_name'         => $version->file_name,
+                    'comment'           => "[{$territoryLabel}] {$manualIndex}-я ручная копия (из версии №{$version->version_number})",
+                    'records_count'     => $version->records_count,
+                    'departments_count' => $version->departments_count,
+                    'is_active'         => true,
+                    'last_update'       => now(),
+                ]);
+
+                // 9. Deep-copy departments and their phones
+                $version->load('departments.phones');
+
+                foreach ($version->departments as $department) {
+                    $newDepartment = $department->replicate(['version_id']);
+                    $newDepartment->version_id = $newVersion->id;
+                    $newDepartment->save();
+
+                    foreach ($department->phones as $phone) {
+                        $newPhone = $phone->replicate(['version_id', 'department_id']);
+                        $newPhone->version_id = $newVersion->id;
+                        $newPhone->department_id = $newDepartment->id;
+                        $newPhone->save();
+                    }
+                }
+
+                return $manualIndex;
+            });
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with(
             'success',

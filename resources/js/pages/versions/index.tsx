@@ -4,7 +4,7 @@ import { Upload, Layers } from "lucide-react";
 ////////////////////////////////////////////
 import AppLayout from "@/layouts/app-layout";
 import { VersionPageProps } from "@/pages/versions/types";
-import { TerritoryKey } from "@/types";
+import { VersionItem } from "@/pages/versions/types";
 import { HeaderRightActions } from "@/components/custom/HeaderRightActions";
 import { PopUp } from "@/components/custom/PopUp";
 import { VersionsSection } from "@/pages/versions/partials/VersionsSection";
@@ -12,20 +12,6 @@ import { UploadsSection } from "@/pages/versions/partials/UploadsSection";
 
 const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
 const MAX_TOTAL_VERSIONS_PER_TERRITORY = 6; // 2 файла + до 2 ручных копий на каждый (2 + 4)
-
-export interface VersionItem {
-    id: number;
-    territory: TerritoryKey;
-    version_number: number;
-    file_name: string;
-    comment: string | null;
-    records_count: number;
-    departments_count: number;
-    is_active: boolean;
-    created_at: string | null;
-    last_update: string | null;
-    is_manual: boolean;
-}
 
 interface VersionsPageProps extends VersionPageProps {
     isDatabaseEmpty: boolean;
@@ -126,8 +112,7 @@ export default function Index({
     const leftControls = (
         <div
             className="flex flex-wrap items-center gap-3 text-[#111]"
-            style={{ fontFamily: '"Courier New", Courier, monospace' }}
-        >
+            style={{ fontFamily: '"Courier New", Courier, monospace' }}>
             <div className="inline-flex border border-black bg-[#222]">
                 <button
                     type="button"
