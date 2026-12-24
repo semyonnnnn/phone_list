@@ -46,10 +46,12 @@ function formatUploadedAt(isoOrDateString: string | null): { date: string; time:
 
 function VersionDeleteConfirmModal({
     target,
+    childManualCopies = [],
     onClose,
     onConfirm,
 }: {
     target: VersionItem | null;
+    childManualCopies?: VersionItem[];
     onClose: () => void;
     onConfirm: (id: number) => void;
 }) {
@@ -61,6 +63,8 @@ function VersionDeleteConfirmModal({
 
     const territoryLabel = TERRITORIES[target.territory] ?? target.territory.toUpperCase();
     const { date, time } = formatUploadedAt(target.created_at);
+    const hasActiveChild = childManualCopies.some((c) => c.is_active);
+    const affectsActive = target.is_active || hasActiveChild;
 
     const handleConfirmDelete = () => {
         if (processing) return;
@@ -134,7 +138,7 @@ function VersionDeleteConfirmModal({
                                 />
                                 <span className="text-red-600">Критическое действие:</span>
                                 <span>
-                                    {target.is_active
+                                    {affectsActive
                                         ? "удаление активной версии"
                                         : "удаление снимка версии"}
                                 </span>
@@ -143,7 +147,10 @@ function VersionDeleteConfirmModal({
                                 <p className="text-[1.05rem] font-bold leading-snug text-[#111]">
                                     Вы уверены, что хотите безвозвратно удалить{" "}
                                     {target.is_active ? "активную" : "архивную"} версию №{" "}
-                                    {target.version_number} ({territoryLabel})?
+                                    {target.version_number} ({territoryLabel})
+                                    {childManualCopies.length > 0 &&
+                                        ` и все её ручные копии (${childManualCopies.length} шт.)`}
+                                    ?
                                 </p>
                             </div>
                         </div>
@@ -178,6 +185,36 @@ function VersionDeleteConfirmModal({
                                     </span>
                                 </div>
                             </div>
+
+                            {childManualCopies.length > 0 && (
+                                <div className="mt-3 border-t border-black pt-2.5">
+                                    <div className="mb-1.5 text-[0.8rem] font-bold uppercase tracking-wider text-red-700">
+                                        Связанные ручные копии ({childManualCopies.length}):
+                                    </div>
+                                    <ul className="space-y-1 text-[0.85rem]">
+                                        {childManualCopies.map((copy) => (
+                                            <li
+                                                key={copy.id}
+                                                className="flex items-center justify-between gap-2 border border-[#ccc] bg-[#f9f9f9] px-2 py-1"
+                                            >
+                                                <span className="truncate font-bold text-[#111]">
+                                                    № {copy.version_number} — {copy.comment || copy.file_name}
+                                                </span>
+                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                    <span className="text-[0.78rem] text-[#555]">
+                                                        ({copy.records_count} чел.)
+                                                    </span>
+                                                    {copy.is_active && (
+                                                        <span className="border border-[#9e8624] bg-[#f3d458] px-1.5 py-0.5 text-[0.72rem] font-bold text-[#1a1a1a]">
+                                                            АКТИВНА
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                         </div>
 
                         <div className="mt-6 flex items-center justify-end gap-3">
@@ -197,7 +234,11 @@ function VersionDeleteConfirmModal({
                                 className="inline-flex cursor-pointer items-center gap-2 border border-red-900 bg-red-600 px-5 py-2 text-[0.95rem] font-bold text-white transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-50"
                             >
                                 <IconTrash size={16} stroke={2} aria-hidden="true" />
-                                {processing ? "Удаление..." : "Удалить версию"}
+                                {processing
+                                    ? "Удаление..."
+                                    : childManualCopies.length > 0
+                                        ? `Удалить (${1 + childManualCopies.length} верс.)`
+                                        : "Удалить версию"}
                             </button>
                         </div>
                     </div>
@@ -469,6 +510,13 @@ export function VersionsSection({
         );
     };
 
+    const deleteTargetChildren =
+        deleteTarget && !deleteTarget.is_manual
+            ? versions.filter(
+                (v) => v.is_manual && v.parent_version_id === deleteTarget.id
+            )
+            : [];
+
     const modalForkVersions: ActiveVersionInfo[] = forkTarget
         ? [
             {
@@ -501,6 +549,7 @@ export function VersionsSection({
         <>
             <VersionDeleteConfirmModal
                 target={deleteTarget}
+                childManualCopies={deleteTargetChildren}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
             />

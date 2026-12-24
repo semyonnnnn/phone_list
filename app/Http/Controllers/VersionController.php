@@ -45,7 +45,10 @@ class VersionController extends Controller
     public function destroy(int $id)
     {
         $version = Version::findOrFail($id);
-        $wasActive = (bool) $version->is_active;
+        $wasActive = (bool) $version->is_active || Version::where('parent_version_id', $version->id)
+            ->where('is_active', true)
+            ->exists();
+
         $territory = $version->territory;
         $fileName = $version->file_name;
 

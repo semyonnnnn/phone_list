@@ -1,13 +1,5 @@
 # make
 
-- versions & uploads management (`/versions`):
-  - 1. enforce 2 file versions per territory (`MAX_FILE_VERSIONS_PER_TERRITORY = 2`) and 2 manual versions per file (`MAX_MANUAL_VERSIONS_PER_FILE = 2`)
-  - 2. keep hard-delete on versions (`VersionController::destroy`), cascading cleanup of all departments/phones (including soft-deleted rows) for that `version_id`
-  - 3. handle deleting a file version that has child manual copies (cascade-delete child copies with modal warning, or block until child copies are removed)
-  - 4. add fork/create-copy action directly inside `/versions` (allowing selection between file-based version or existing manual copy)
-
----
-
 - dynamic territories & layout configuration (3rd tab `Территории` inside `/versions`):
   - 1. create `territories` migration (`id`, `code` unique, `name`, `sort_order`, `regions_per_body` nullable, timestamps) & `Territory` Eloquent model
   - 2. seed default `ekb` (`ЕКБ`, `sort_order = 1`) and `krg` (`КРГ`, `sort_order = 2`) rows + add `cascadeOnDelete()` / `cascadeOnUpdate()` foreign keys from `versions.territory` and `departments.territory` -> `territories.code`
