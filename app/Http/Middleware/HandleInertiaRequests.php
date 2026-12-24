@@ -33,9 +33,12 @@ class HandleInertiaRequests extends Middleware
 
             'auth' => [
                 'user' => $request->user(),
+                'is_authenticated' => $request->user() !== null,
             ],
 
+
             'isDatabaseEmpty' => fn() => \App\Models\Phone::doesntExist(),
+            'versions' => fn() => \App\Models\Version::all(),
             // Or if you actually need the full departments list across pages:
             'departments' => fn() => Department::with('phones')->get(),
 

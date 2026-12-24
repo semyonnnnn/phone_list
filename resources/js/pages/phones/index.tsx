@@ -13,7 +13,6 @@ import { AddDepartmentModal } from '@/pages/phones/partials/AddDepartmentModal';
 import { AddPersonModal } from '@/pages/phones/partials/AddPersonModal';
 import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
 import { ForkVersionModal } from '@/pages/phones/partials/ForkVersionModal';
-import { HeaderRightActions } from '@/components/custom/HeaderRightActions';
 import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
 import { TERRITORIES, TerritoryKey } from '@/types';
@@ -143,17 +142,8 @@ function PhonesContent({
         </>
     );
 
-    const rightActions = (
-        <HeaderRightActions
-            isAuthenticated={auth.is_authenticated}
-            variant="phones"
-            onDownload={handleDownload}
-            showDownload={departments.length > 0}
-        />
-    );
-
     return (
-        <AppLayout leftControls={leftControls} rightActions={rightActions}>
+        <AppLayout leftControls={leftControls}>
             <Head title="Справочник" />
 
             <input

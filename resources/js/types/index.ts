@@ -101,3 +101,7 @@ export interface PageProps {
     };
     [key: string]: any;
 }
+
+export interface HeaderButtonProps {
+    className?: string;
+}

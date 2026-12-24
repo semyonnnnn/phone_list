@@ -5,7 +5,6 @@ import { Upload, Layers } from "lucide-react";
 import AppLayout from "@/layouts/app-layout";
 import { VersionPageProps } from "@/pages/versions/types";
 import { VersionItem } from "@/pages/versions/types";
-import { HeaderRightActions } from "@/components/custom/HeaderRightActions";
 import { PopUp } from "@/components/custom/PopUp";
 import { VersionsSection } from "@/pages/versions/partials/VersionsSection";
 import { UploadsSection } from "@/pages/versions/partials/UploadsSection";
@@ -165,17 +164,8 @@ export default function Index({
         </div>
     );
 
-    const rightActions = (
-        <HeaderRightActions
-            isAuthenticated={auth.is_authenticated}
-            variant="versions"
-            onDownload={handleDownload}
-            showDownload={hasAnyVersions}
-        />
-    );
-
     return (
-        <AppLayout leftControls={leftControls} rightActions={rightActions}>
+        <AppLayout leftControls={leftControls}>
             <Head title={activeSection === "upload" ? "Загрузка справочника" : "Версии"} />
 
             <div

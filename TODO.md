@@ -1,12 +1,5 @@
 # make
 
-- navigation & header layout:
-  - 1. pin permanent `[🏠]` Home icon to the far top-left of `app-layout.tsx` across all pages (`/` highlighted in `#f3d458`, dark `#222` on `/versions` and `/trash`)
-  - 2. join `[🗂 | 🗑]` (Versions + Trashbin) as a single bordered capsule in `HeaderRightActions.tsx` (`[🗂 | 🗑] [Скачать] [Выйти]`)
-  - 3. remove upload triggers from main header and `EmptyDbPlaceholder.tsx` (show neutral message to guests; link `[!]` to `/login`; show `"Панель версий →"` button when authenticated)
-
----
-
 - versions & uploads management (`/versions`):
   - 1. enforce 2 file versions per territory (`MAX_FILE_VERSIONS_PER_TERRITORY = 2`) and 2 manual versions per file (`MAX_MANUAL_VERSIONS_PER_FILE = 2`)
   - 2. keep hard-delete on versions (`VersionController::destroy`), cascading cleanup of all departments/phones (including soft-deleted rows) for that `version_id`

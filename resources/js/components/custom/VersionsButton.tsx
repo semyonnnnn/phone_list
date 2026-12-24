@@ -1,26 +1,13 @@
 import { Link } from '@inertiajs/react';
-import { IconDatabaseCog, IconHome2 } from '@tabler/icons-react';
+import { IconDatabaseCog } from '@tabler/icons-react';
+////////////////////////////////////////////////////////////////
+import { HeaderButtonProps } from '@/types';
 
-interface VersionsButtonProps {
-    className?: string;
-}
+export const VersionsButton = ({ className = '' }: HeaderButtonProps) => {
 
-export const VersionsButton = ({ className = '' }: VersionsButtonProps) => {
-
-    const isVersions = route().current('versions.*');
-
-    const { href, title, Icon } = isVersions ?
-        {
-            href: 'phones.index',
-            title: 'главная',
-            Icon: IconHome2,
-        } : {
-            href: 'versions.index',
-            title: 'версии',
-            Icon: IconDatabaseCog,
-        };
-
-
+    const href = 'versions.index';
+    const title = 'версии';
+    const Icon = IconDatabaseCog;
 
     return (
         <Link
