@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/app-layout';
 import DepCard from '@/pages/phones/partials/DepCard';
 import { PopUp } from '@/components/custom/PopUp';
 import DepartmentDropdown from '@/pages/phones/partials/DepartmentDropdown';
+import { GlobalSwitch } from '@/pages/phones/partials/GlobalSwitch';
 import { usePhoneDirectory } from '@/pages/phones/usePhoneDirectory';
 import { DepartmentOption, PhonePageProps, ActiveVersionInfo } from '@/pages/phones/types';
 import { Pagination } from '@/components/Pagination';
@@ -122,30 +123,10 @@ function PhonesContent({
         isDatabaseEmpty ||
         (currentTerritory !== 'all' && data.departments.length === 0 && !hasActiveSearchOrGroup);
 
-    const leftControls = (
-        <>
-            <div className="relative w-75">
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="text-[1.05rem] h-9 px-2 pr-8 border-0 border-b border-[#999] w-full outline-none bg-transparent focus:border-black"
-                    style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                    placeholder="Поиск по ФИО / телефону..."
-                />
+    const leftControls = !isDatabaseEmpty ? <GlobalSwitch /> : null;
 
-                {searchQuery && (
-                    <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 w-5 h-5 border border-[#555] bg-transparent text-[#222] flex items-center justify-center text-[0.95rem] leading-none cursor-pointer hover:bg-[#222] hover:text-white transition-colors"
-                        aria-label="Очистить поиск"
-                    >
-                        ×
-                    </button>
-                )}
-            </div>
-
+    const rightControls = (
+        <div className="flex items-center gap-2">
             <DepartmentDropdown
                 onAddDepartmentClick={onAddDepartmentClick}
                 isAuthenticated={canAddDepartment}
@@ -155,11 +136,33 @@ function PhonesContent({
                     setSelectedOption(option.label);
                 }}
             />
-        </>
+
+            <div className="relative w-75 bg-[#f5f5f5] border border-black">
+                <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="text-[0.95rem] h-7 px-2 pr-7 w-full outline-none bg-transparent text-[#111] placeholder-[#666]"
+                    style={{ fontFamily: '"Courier New", Courier, monospace' }}
+                    placeholder="Поиск по ФИО / телефону..."
+                />
+
+                {searchQuery && (
+                    <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 border border-[#555] bg-white text-[#222] flex items-center justify-center text-[0.85rem] leading-none cursor-pointer hover:bg-[#222] hover:text-white transition-colors"
+                        aria-label="Очистить поиск"
+                    >
+                        ×
+                    </button>
+                )}
+            </div>
+        </div>
     );
 
     return (
-        <AppLayout leftControls={leftControls}>
+        <AppLayout leftControls={leftControls} rightControls={rightControls}>
             <Head title="Справочник" />
 
             <input
@@ -210,8 +213,6 @@ function PhonesContent({
                     </button>
                 </div>
             )}
-
-            {!isDatabaseEmpty && <Pagination pagination={pagination} />}
 
             {isCurrentTerritoryEmpty ? (
                 <EmptyDbPlaceholder
@@ -272,7 +273,7 @@ function PhonesContent({
                     </div>
 
                     <div className="mt-8">
-                        <Pagination pagination={pagination} />
+                        <Pagination pagination={pagination} showTerritorySwitch={false} />
                     </div>
                 </>
             )}

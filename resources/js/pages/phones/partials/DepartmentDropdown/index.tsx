@@ -27,7 +27,19 @@ export default function DepartmentDropdown({
 
     return (
         <div className="relative w-75 z-50" ref={dropdownRef}>
-            <div className="flex border border-black bg-black">
+            <div className="flex h-7 border border-black bg-black">
+                {isAuthenticated && (
+                    <button
+                        type="button"
+                        onClick={onAddDepartmentClick}
+                        title="Добавить отдел"
+                        aria-label="Добавить отдел"
+                        className="bg-black text-white border-r border-white/50 px-2 flex items-center justify-center hover:bg-white hover:text-black active:bg-[#ccc] transition-colors cursor-pointer shrink-0 select-none"
+                    >
+                        <IconPlus size={15} stroke={2.5} aria-hidden="true" />
+                    </button>
+                )}
+
                 <div
                     className="relative flex-1 min-w-0 flex items-center cursor-pointer"
                     style={{ fontFamily: '"Courier New", Courier, monospace' }}
@@ -40,29 +52,17 @@ export default function DepartmentDropdown({
                         onChange={handleInputChange}
                         onFocus={handleInputFocus}
                         placeholder="Все отделы..."
-                        className="w-full text-[1.15rem] p-1 pr-8 bg-transparent text-[#f5f5f5] outline-none cursor-pointer placeholder-[#aaa]"
+                        className="w-full h-7 text-[0.95rem] px-2 pr-7 bg-transparent text-[#f5f5f5] outline-none cursor-pointer placeholder-[#aaa]"
                         style={{ fontFamily: '"Courier New", Courier, monospace' }}
                     />
 
                     <span
                         onClick={handleArrowClick}
-                        className={`absolute right-2 text-white transition-transform duration-200 text-sm select-none ${isOpen ? 'rotate-180' : ''}`}
+                        className={`absolute right-2 text-white transition-transform duration-200 text-xs select-none ${isOpen ? 'rotate-180' : ''}`}
                     >
                         ▼
                     </span>
                 </div>
-
-                {isAuthenticated && (
-                    <button
-                        type="button"
-                        onClick={onAddDepartmentClick}
-                        title="Добавить отдел"
-                        aria-label="Добавить отдел"
-                        className="bg-black text-white border-l border-white/50 px-3 flex items-center justify-center hover:bg-white hover:text-black active:bg-[#ccc] transition-colors cursor-pointer shrink-0 select-none"
-                    >
-                        <IconPlus size={18} stroke={2.5} aria-hidden="true" />
-                    </button>
-                )}
             </div>
 
             {isOpen && (

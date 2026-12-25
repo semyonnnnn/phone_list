@@ -26,8 +26,8 @@ export function GlobalSwitch() {
             aria-label={`Территория: ${label}. Переключить на ${nextLabel}`}
             title={`Переключить на ${nextLabel}`}
             className={[
-                'inline-flex min-w-[6.5rem] self-stretch items-center justify-center gap-3 border border-[#667] bg-[#222] backdrop-blur-[1.8px] px-3 text-base text-[#ddd] outline-none',
-                'cursor-pointer transition-colors hover:bg-[#667] hover:text-white active:bg-[#333] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+                'inline-flex h-7 min-w-[6.5rem] items-center justify-center gap-2.5 border border-black bg-transparent px-2.5 text-[0.95rem] leading-none text-black outline-none',
+                'cursor-pointer transition-colors hover:bg-black hover:text-white active:bg-[#222] focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1',
             ].join(' ')}
             style={{ fontFamily: '"Courier New", Courier, monospace' }}
         >

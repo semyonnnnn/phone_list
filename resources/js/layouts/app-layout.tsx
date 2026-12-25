@@ -3,14 +3,12 @@ import { ReactNode } from 'react';
 /////////////////////////////////////
 import { PAGE_STYLE } from '@/pages/phones/types';
 import { VersionItem } from '@/pages/versions/types';
-import { HomeButton } from '@/components/custom/HomeButton';
-import { VersionsButton } from '@/components/custom/VersionsButton';
-import { TrashButton } from '@/components/custom/TrashButton';
 import { HeaderNavButton } from '@/components/custom/HeaderNavButton';
 
 interface AppLayoutProps {
     children: ReactNode;
     leftControls?: ReactNode;
+    rightControls?: ReactNode;
     actionVariant?: 'phones' | 'versions';
     onDownload?: () => void;
     showDownload?: boolean;
@@ -19,12 +17,13 @@ interface AppLayoutProps {
 const FONT_STYLE = { fontFamily: '"Courier New", Courier, monospace' };
 const AUTH_CLIP_STYLE = {
     fontFamily: '"Courier New", Courier, monospace',
-    clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))',
+    clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px))',
 };
 
 export default function AppLayout({
     children,
     leftControls,
+    rightControls,
     actionVariant = 'phones',
     onDownload,
     showDownload,
@@ -40,8 +39,8 @@ export default function AppLayout({
     const canDownload = showDownload ?? hasAnyVersions;
 
     const downloadButtonClass = isVersions
-        ? 'inline-flex items-center justify-center h-9 px-4 text-[1.05rem] leading-none bg-black text-white border border-black cursor-pointer font-bold hover:bg-[#222] transition-colors mr-3'
-        : 'inline-flex items-center justify-center h-9 px-4 text-[1.05rem] leading-none bg-[#e5e5e5] text-black border border-black cursor-pointer font-bold hover:bg-[#d5d5d5] mr-3';
+        ? 'inline-flex items-center justify-center h-7 px-3 text-[0.95rem] leading-none bg-black text-white border border-black cursor-pointer font-bold hover:bg-[#222] transition-colors mr-1.5'
+        : 'inline-flex items-center justify-center h-7 px-3 text-[0.95rem] leading-none bg-[#e5e5e5] text-black border border-black cursor-pointer font-bold hover:bg-[#d5d5d5] mr-1.5';
 
     const defaultDownload = () => {
         const form = document.createElement('form');
@@ -55,11 +54,11 @@ export default function AppLayout({
 
     return (
         <div
-            className="min-h-screen text-[#111] p-4 min-w-300 text-[1.15rem] bg-[#000000]"
+            className="min-h-screen text-[#111] px-4 py-2.5 min-w-300 text-[1.15rem] bg-[#000000]"
             style={PAGE_STYLE}
         >
             <div
-                className="px-5 py-1 flex justify-between items-center mb-4 shadow-[0px_0px_10px_rgba(200,200,200,0.9)] relative z-40 rounded-md"
+                className="px-3 py-0.5 flex justify-between items-center mb-3 shadow-[0px_0px_10px_rgba(200,200,200,0.9)] relative z-40 rounded-md"
                 style={{
                     background: 'conic-gradient(#000 90deg, #667 90deg 180deg, #000 180deg 270deg, #667 270deg)',
                     backgroundSize: '0.5rem 0.5rem',
@@ -72,22 +71,19 @@ export default function AppLayout({
                     }}
                 />
 
-                <div className="relative z-10 flex items-center gap-5">
-                    <div className="flex items-center">
-                        {auth?.is_authenticated && <HeaderNavButton to="home" />}
-                        {auth?.is_authenticated && hasAnyVersions && <HeaderNavButton to="trash" />}
-                        {auth?.is_authenticated && <HeaderNavButton to="versions" />}
-                    </div>
-
-                    {/* <div>
-                        {auth?.is_authenticated && <HomeButton />}
-                        {auth?.is_authenticated && hasAnyVersions && <TrashButton />}
-                        {auth?.is_authenticated && <VersionsButton />}
-                    </div> */}
+                <div className="relative z-10 flex items-center gap-3">
+                    {auth?.is_authenticated && (
+                        <div className="flex items-center">
+                            <HeaderNavButton to="home" />
+                            {hasAnyVersions && <HeaderNavButton to="trash" />}
+                            <HeaderNavButton to="versions" />
+                        </div>
+                    )}
                     {leftControls}
                 </div>
 
                 <div className="relative z-10 flex items-center gap-2">
+                    {rightControls}
 
                     {canDownload && (
                         <button
@@ -105,7 +101,7 @@ export default function AppLayout({
                             href={route('logout')}
                             method="post"
                             as="button"
-                            className="inline-flex items-center justify-center h-9 px-6 text-[1.05rem] leading-none bg-[#333] text-white border border-black cursor-pointer font-bold hover:bg-[#444] transition-colors text-center no-underline"
+                            className="inline-flex items-center justify-center h-7 px-4 text-[0.95rem] leading-none bg-[#333] text-white border border-black cursor-pointer font-bold hover:bg-[#444] transition-colors text-center no-underline"
                             style={AUTH_CLIP_STYLE}
                         >
                             Выйти
@@ -113,7 +109,7 @@ export default function AppLayout({
                     ) : (
                         <Link
                             href={route('login')}
-                            className="inline-flex items-center justify-center h-9 px-6 text-[1.05rem] leading-none bg-black text-[#f5f5f5] cursor-pointer font-bold hover:bg-[#222] transition-colors text-center no-underline"
+                            className="inline-flex items-center justify-center h-7 px-4 text-[0.95rem] leading-none bg-black text-[#f5f5f5] cursor-pointer font-bold hover:bg-[#222] transition-colors text-center no-underline"
                             style={AUTH_CLIP_STYLE}
                         >
                             Войти
@@ -122,7 +118,7 @@ export default function AppLayout({
                 </div>
             </div>
 
-            <main className="space-y-6">{children}</main>
+            <main className="space-y-4">{children}</main>
         </div>
     );
 }

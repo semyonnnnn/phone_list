@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { Link } from "@inertiajs/react";
 import { PaginationLink } from "@/types";
 import { GlobalSwitch } from "@/pages/phones/partials/GlobalSwitch";
@@ -9,6 +10,8 @@ interface PaginationProps {
         links: PaginationLink[];
         total: number;
     } | undefined;
+    leftExtra?: ReactNode;
+    showTerritorySwitch?: boolean;
 }
 
 const translatePaginationLabel = (label: string) => {
@@ -21,12 +24,29 @@ const translatePaginationLabel = (label: string) => {
     return label;
 };
 
-export const Pagination = ({ pagination }: PaginationProps) => {
+export const Pagination = ({
+    pagination,
+    leftExtra,
+    showTerritorySwitch = true,
+}: PaginationProps) => {
     const hasMultiplePages = Boolean(pagination && pagination.last_page > 1);
+    const hasLeftControls = showTerritorySwitch || Boolean(leftExtra);
+
+    if (!hasLeftControls && !hasMultiplePages) {
+        return null;
+    }
 
     return (
-        <div className="flex justify-between items-center pr-20 pl-10 py-1 bg-[#1a1a1a]/90 shadow-[0px_0px_5px_rgba(60,180,20,0.5)]">
-            <GlobalSwitch />
+        <div
+            className={`flex items-center pr-20 pl-10 py-1 bg-[#1a1a1a]/90 shadow-[0px_0px_5px_rgba(60,180,20,0.5)] ${hasLeftControls ? "justify-between" : "justify-end"
+                }`}
+        >
+            {hasLeftControls && (
+                <div className="flex items-center gap-3">
+                    {showTerritorySwitch && <GlobalSwitch />}
+                    {leftExtra}
+                </div>
+            )}
 
             {hasMultiplePages && pagination && (
                 <div className="flex justify-center items-center gap-1.5">

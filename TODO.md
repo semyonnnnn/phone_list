@@ -1,11 +1,6 @@
 # make
 
-- header & filter bar layout refactor (across `/`, `/versions`, and `/trash`):
-  - 1. group page navigation icons (`Home`, `Versions`, `Trash`) together on the left side of `app-layout.tsx` with active-route `#f3d458` highlighting
-  - 2. move the search bar to the right side of the header beside `Download` and `Logout` (with a solid light/white background so it stays readable over the checkerboard header)
-  - 3. move `DepartmentDropdown` (and its `+` add department button) out of the header and into the second-row filter/pagination wrapper in `phones/index.tsx`
-  - 4. disambiguate `TerritorySwitch` label when set to `'all'` (e.g., `ВСЕ ТЕРРИТОРИИ ⇄` or `ТЕРР: ВСЕ ⇄`) so it does not clash with `Все отделы...` right beside it
-  - 5. enforce/disable the `+` add department action when no active file-based version exists for the selected territory (or when `'all'` is selected)
+- make territory switch as dropdown
 
 ---
 

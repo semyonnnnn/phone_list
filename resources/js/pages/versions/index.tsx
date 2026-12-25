@@ -13,6 +13,28 @@ import { TerritoriesSection } from "@/pages/versions/partials/TerritoriesSection
 const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
 const MAX_TOTAL_VERSIONS_PER_TERRITORY = 6; // 2 файла + до 2 ручных копий на каждый (2 + 4)
 const MAX_TERRITORIES = 5;
+const VERSIONS_TAB_STORAGE_KEY = "versions_active_tab";
+
+type VersionsTab = "versions" | "upload" | "territory";
+
+const getInitialTab = (
+    hasAnyTerritories: boolean,
+    hasAnyVersions: boolean
+): VersionsTab => {
+    if (!hasAnyTerritories) return "territory";
+
+    if (typeof window !== "undefined") {
+        const saved = sessionStorage.getItem(VERSIONS_TAB_STORAGE_KEY) as VersionsTab | null;
+        if (saved === "territory" || saved === "upload") {
+            return saved;
+        }
+        if (saved === "versions" && hasAnyVersions) {
+            return "versions";
+        }
+    }
+
+    return hasAnyVersions ? "versions" : "upload";
+};
 
 interface VersionsPageProps extends VersionPageProps {
     isDatabaseEmpty: boolean;
@@ -32,17 +54,24 @@ export default function Index({
     const hasAnyVersions = !isDatabaseEmpty && versions.length > 0;
     const hasAnyTerritories = territories.length > 0;
 
-    const [activeSection, setActiveSection] = useState<"versions" | "upload" | "territory">(
-        !hasAnyTerritories ? "territory" : hasAnyVersions ? "versions" : "upload"
+    const [activeSection, setActiveSection] = useState<VersionsTab>(() =>
+        getInitialTab(hasAnyTerritories, hasAnyVersions)
     );
+
+    const selectSection = (tab: VersionsTab) => {
+        setActiveSection(tab);
+        if (typeof window !== "undefined") {
+            sessionStorage.setItem(VERSIONS_TAB_STORAGE_KEY, tab);
+        }
+    };
 
     useEffect(() => {
         if (!hasAnyTerritories && activeSection !== "territory") {
-            setActiveSection("territory");
+            selectSection("territory");
             return;
         }
         if (hasAnyTerritories && !hasAnyVersions && activeSection === "versions") {
-            setActiveSection("upload");
+            selectSection("upload");
         }
     }, [hasAnyTerritories, hasAnyVersions, activeSection]);
 
@@ -117,82 +146,8 @@ export default function Index({
                 ? "ЗАГРУЗКА // НОВЫЙ ФАЙЛ"
                 : "АРХИВ // СНИМКИ БАЗЫ";
 
-    const leftControls = (
-        <div
-            className="flex flex-wrap items-center gap-3 text-[#111]"
-            style={{ fontFamily: '"Courier New", Courier, monospace' }}>
-            <div className="inline-flex border border-black bg-[#222]">
-                <button
-                    type="button"
-                    disabled={!hasAnyVersions}
-                    onClick={() => setActiveSection("versions")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "versions"
-                        ? "bg-[#f3d458] text-[#111]"
-                        : hasAnyVersions
-                            ? "cursor-pointer bg-[#222] text-white hover:bg-[#333]"
-                            : "cursor-not-allowed bg-[#1a1a1a] text-[#666]"
-                        }`}
-                >
-                    <Layers className="h-3.5 w-3.5 shrink-0" />
-                    <span>Версии</span>
-                </button>
-
-                <button
-                    type="button"
-                    disabled={!hasAnyTerritories}
-                    onClick={() => setActiveSection("upload")}
-                    className={`inline-flex items-center gap-1.5 border-l border-black px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "upload"
-                        ? "bg-[#f3d458] text-[#111]"
-                        : hasAnyTerritories
-                            ? "cursor-pointer bg-[#222] text-white hover:bg-[#333]"
-                            : "cursor-not-allowed bg-[#1a1a1a] text-[#666]"
-                        }`}
-                >
-                    <Upload className="h-3.5 w-3.5 shrink-0" />
-                    <span>Загрузка</span>
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => setActiveSection("territory")}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 border-l border-black px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "territory"
-                        ? "bg-[#f3d458] text-[#111]"
-                        : "bg-[#222] text-white hover:bg-[#333]"
-                        }`}
-                >
-                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                    <span>Территории</span>
-                </button>
-            </div>
-
-            {activeSection === "territory" ? (
-                <div className="flex flex-wrap items-center gap-1.5 text-[0.88rem] font-bold">
-                    <span className="border border-[#888] bg-white px-2 py-0.5 text-[#222]">
-                        [ТЕРРИТОРИЙ: {territories.length} / {MAX_TERRITORIES}]
-                    </span>
-                </div>
-            ) : (
-                hasAnyVersions && territoryStats.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-[0.88rem] font-bold">
-                        {territoryStats.map((stat) => (
-                            <span
-                                key={stat.id}
-                                title={`Файлов: ${stat.fileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${stat.totalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
-                                className="border border-[#888] bg-white px-2 py-0.5 text-[#222]"
-                            >
-                                {activeSection === "upload"
-                                    ? `[${stat.name}: ${stat.fileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
-                                    : `[${stat.name}: ${stat.totalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
-                            </span>
-                        ))}
-                    </div>
-                )
-            )}
-        </div>
-    );
-
     return (
-        <AppLayout leftControls={leftControls} actionVariant="versions">
+        <AppLayout actionVariant="versions">
             <Head title={pageTitle} />
 
             <div
@@ -217,6 +172,77 @@ export default function Index({
 
                 {/* Центральный рабочий контейнер */}
                 <div className="flex w-full flex-col gap-4 p-3 sm:p-4">
+                    {/* Панель вкладок и счётчиков внутри рабочего контейнера */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#444] bg-[#141414] px-3 py-2">
+                        <div className="inline-flex border border-[#555] bg-[#222]">
+                            <button
+                                type="button"
+                                disabled={!hasAnyVersions}
+                                onClick={() => selectSection("versions")}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "versions"
+                                    ? "bg-[#f3d458] text-[#111]"
+                                    : hasAnyVersions
+                                        ? "cursor-pointer bg-[#222] text-white hover:bg-[#333]"
+                                        : "cursor-not-allowed bg-[#1a1a1a] text-[#666]"
+                                    }`}
+                            >
+                                <Layers className="h-3.5 w-3.5 shrink-0" />
+                                <span>Версии</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                disabled={!hasAnyTerritories}
+                                onClick={() => selectSection("upload")}
+                                className={`inline-flex items-center gap-1.5 border-l border-[#555] px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "upload"
+                                    ? "bg-[#f3d458] text-[#111]"
+                                    : hasAnyTerritories
+                                        ? "cursor-pointer bg-[#222] text-white hover:bg-[#333]"
+                                        : "cursor-not-allowed bg-[#1a1a1a] text-[#666]"
+                                    }`}
+                            >
+                                <Upload className="h-3.5 w-3.5 shrink-0" />
+                                <span>Загрузка</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => selectSection("territory")}
+                                className={`inline-flex cursor-pointer items-center gap-1.5 border-l border-[#555] px-3 py-1 text-[0.88rem] font-bold uppercase tracking-wider transition-colors ${activeSection === "territory"
+                                    ? "bg-[#f3d458] text-[#111]"
+                                    : "bg-[#222] text-white hover:bg-[#333]"
+                                    }`}
+                            >
+                                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                <span>Территории</span>
+                            </button>
+                        </div>
+
+                        {activeSection === "territory" ? (
+                            <div className="flex flex-wrap items-center gap-1.5 text-[0.88rem] font-bold">
+                                <span className="border border-[#666] bg-[#1e1e1e] px-2 py-0.5 text-[#f3d458]">
+                                    [ТЕРРИТОРИЙ: {territories.length} / {MAX_TERRITORIES}]
+                                </span>
+                            </div>
+                        ) : (
+                            hasAnyVersions && territoryStats.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 text-[0.88rem] font-bold">
+                                    {territoryStats.map((stat) => (
+                                        <span
+                                            key={stat.id}
+                                            title={`Файлов: ${stat.fileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${stat.totalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
+                                            className="border border-[#666] bg-[#1e1e1e] px-2 py-0.5 text-[#e5e5e5]"
+                                        >
+                                            {activeSection === "upload"
+                                                ? `[${stat.name}: ${stat.fileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
+                                                : `[${stat.name}: ${stat.totalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
+                                        </span>
+                                    ))}
+                                </div>
+                            )
+                        )}
+                    </div>
+
                     {activeSection === "territory" ? (
                         <TerritoriesSection
                             territories={territories}
@@ -230,7 +256,7 @@ export default function Index({
                     ) : (
                         <UploadsSection
                             versions={versions}
-                            onUploaded={() => setActiveSection("versions")}
+                            onUploaded={() => selectSection("versions")}
                         />
                     )}
                 </div>
