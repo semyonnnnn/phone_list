@@ -6,6 +6,7 @@ import { VersionItem } from '@/pages/versions/types';
 import { HomeButton } from '@/components/custom/HomeButton';
 import { VersionsButton } from '@/components/custom/VersionsButton';
 import { TrashButton } from '@/components/custom/TrashButton';
+import { HeaderNavButton } from '@/components/custom/HeaderNavButton';
 
 interface AppLayoutProps {
     children: ReactNode;
@@ -72,13 +73,22 @@ export default function AppLayout({
                 />
 
                 <div className="relative z-10 flex items-center gap-5">
-                    {auth?.is_authenticated && <HomeButton />}
+                    <div className="flex items-center">
+                        {auth?.is_authenticated && <HeaderNavButton to="home" />}
+                        {auth?.is_authenticated && hasAnyVersions && <HeaderNavButton to="trash" />}
+                        {auth?.is_authenticated && <HeaderNavButton to="versions" />}
+                    </div>
+
+                    {/* <div>
+                        {auth?.is_authenticated && <HomeButton />}
+                        {auth?.is_authenticated && hasAnyVersions && <TrashButton />}
+                        {auth?.is_authenticated && <VersionsButton />}
+                    </div> */}
                     {leftControls}
                 </div>
 
                 <div className="relative z-10 flex items-center gap-2">
-                    {auth?.is_authenticated && hasAnyVersions && <TrashButton />}
-                    {auth?.is_authenticated && <VersionsButton />}
+
                     {canDownload && (
                         <button
                             type="button"
