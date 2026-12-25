@@ -24,4 +24,4 @@
 
 # fix
 
-- 3. `.xlsx` / `.docx` export (`files.download`) & `resources/js/types/index.ts`: remove any remaining `territory` string or `Territory` enum references
+- ...

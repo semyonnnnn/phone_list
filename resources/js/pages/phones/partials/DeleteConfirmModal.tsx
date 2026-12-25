@@ -3,13 +3,11 @@ import { router } from '@inertiajs/react';
 import {
     IconX,
     IconTrash,
-    IconAlertTriangle,
     IconFlame,
     IconPhone,
     IconUser,
 } from '@tabler/icons-react';
 ////////////////////////////////////////////////////
-import { TERRITORIES, TerritoryKey } from '@/types';
 import { PhoneRecordDetails, DeleteConfirmModalProps } from '@/pages/phones/types';
 
 
@@ -116,9 +114,11 @@ export function DeleteConfirmModal({
                             </div>
 
                             {/* Territory badge matching DepCard's TerritorySwitch without arrows */}
-                            <div className="inline-flex self-stretch items-center justify-center border border-l-0 border-[#667] bg-[#222]/50 backdrop-blur-[1.8px] px-3 text-base font-bold text-[#ddd] select-none">
-                                {TERRITORIES[target.territory as TerritoryKey]}
-                            </div>
+                            {target.territory && (
+                                <div className="inline-flex self-stretch items-center justify-center border border-l-0 border-[#667] bg-[#222]/50 backdrop-blur-[1.8px] px-3 text-base font-bold text-[#ddd] uppercase select-none">
+                                    {target.territory}
+                                </div>
+                            )}
                         </div>
 
                         <button

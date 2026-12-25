@@ -40,38 +40,29 @@ export interface SharedData {
     [key: string]: unknown;
 }
 
-export const TERRITORIES = {
-    ekb: 'ЕКБ',
-    krg: 'КРГ',
-} as const;
+export interface TerritoryItem {
+    id: number;
+    name: string;
+    sort_order: number;
+}
 
-export const GLOBAL_TERRITORIES = {
-    ekb: 'ЕКБ',
-    krg: 'КРГ',
-    all: 'ВСЕ'
-} as const;
-
-export type TerritoryKey = keyof typeof TERRITORIES;
-export type GlobalTerritoryKey = keyof typeof GLOBAL_TERRITORIES;
+export type TerritoryFilterValue = number | 'all';
 
 export interface PhoneForm extends Form {
     departments: {
         group: DepartmentGroup;
         phones: PhoneRecord[];
     }[];
-    // <--- Satisfies Inertia's FormDataType constraint
 }
 
 export interface Form {
-    territory: TerritoryKey;
+    territory_id: number;
     [key: string]: any;
 }
 
-export const DEFAULT_TERRITORY = Object.keys(TERRITORIES)[0] as TerritoryKey;
-
 export interface GlobalSwitchProps {
-    globalTerritoryValue: GlobalTerritoryKey;
-    onChangeGlobalTerritoryValue: (globalTerritoryValue: GlobalTerritoryKey) => void;
+    globalTerritoryValue: TerritoryFilterValue;
+    onChangeGlobalTerritoryValue: (globalTerritoryValue: TerritoryFilterValue) => void;
 }
 
 export interface PaginationLink {
@@ -85,7 +76,8 @@ export interface PageProps {
         is_authenticated: boolean;
         user_id?: number | null;
     };
-
+    territories?: TerritoryItem[];
+    maxTerritories?: number;
     flash?: {
         success?: {
             message: string;

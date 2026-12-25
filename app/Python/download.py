@@ -7,8 +7,6 @@ from docx.enum.section import WD_ORIENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 import io
-######################
-from enums.enums import Territory
 
 router = APIRouter()
 
@@ -79,14 +77,19 @@ async def generate_word_document(request: Request):
         body = await request.json()
         phones = body.get("phones", [])
 
-        # Group employees by territory -> department
-        territories: dict[str, dict[str, list]] = {}
+        # Group employees by territory_id -> department (preserving SQL sort_order)
+        territories: dict[int | str, dict] = {}
 
         for p in phones:
-            raw_terr = (p.get("territory") or "").strip().lower()
+            terr_id = p.get("territory_id") or 0
+            terr_name = (p.get("territory_name") or "Прочее").strip()
             group_name = p.get("group") or "Отдел"
 
-            territories.setdefault(raw_terr, {}).setdefault(group_name, []).append(p)
+            bucket = territories.setdefault(
+                terr_id,
+                {"name": terr_name, "departments": {}},
+            )
+            bucket["departments"].setdefault(group_name, []).append(p)
 
         # Create Word document
         doc = Document()
@@ -108,23 +111,13 @@ async def generate_word_document(request: Request):
             Inches(2.6),  # IP            -> right three columns = 4.9 in (50%)
         ]
         half_width = Inches(4.9)
-        total_width = sum(w for w in col_widths)
-
-        def territory_sort_key(item: tuple[str, dict]):
-            terr_key = item[0]
-            terr_enum = Territory.from_key(terr_key)
-            if terr_enum:
-                return (terr_enum.sort_order, terr_key)
-            return (1, terr_key)
-
-        sorted_territories = sorted(territories.items(), key=territory_sort_key)
 
         # ---------------------------------------------------------
-        # Territories (ekb -> ЕКБ first, krg -> КРГ last)
+        # Territories (ordered by territories.sort_order from Laravel)
         # ---------------------------------------------------------
-        for terr_idx, (terr_key, departments) in enumerate(sorted_territories):
-            terr_enum = Territory.from_key(terr_key)
-            terr_label = terr_enum.value if terr_enum else (terr_key.upper() or "Прочее")
+        for terr_idx, terr_data in enumerate(territories.values()):
+            terr_label = terr_data["name"]
+            departments = terr_data["departments"]
 
             terr_p = doc.add_paragraph()
             terr_p.paragraph_format.space_before = Pt(6 if terr_idx == 0 else 14)

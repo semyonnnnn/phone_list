@@ -1,5 +1,4 @@
 import { Department } from '@/pages/phones/types';
-import { TerritoryKey } from '@/types';
 
 export interface AddPersonModalProps {
     department: Department | null;
@@ -16,5 +15,4 @@ export type AddPersonUseFormType = {
     ip: string;
     isBoss: boolean;
     isMiniBoss: boolean;
-    territory: TerritoryKey;
 };

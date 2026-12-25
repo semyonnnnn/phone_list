@@ -1,4 +1,6 @@
 import { IconPlus } from '@tabler/icons-react';
+import { usePage } from '@inertiajs/react';
+import { TerritoryItem } from '@/types';
 import { DepartmentDropdownProps } from './types';
 import { useDepartmentDropdown } from './useDepartmentDropdown';
 
@@ -9,6 +11,7 @@ export default function DepartmentDropdown({
     isAuthenticated,
     onAddDepartmentClick,
 }: DepartmentDropdownProps) {
+    const { territories = [] } = usePage<{ territories?: TerritoryItem[] }>().props;
     const {
         isOpen,
         searchQuery,
@@ -72,23 +75,35 @@ export default function DepartmentDropdown({
                 >
                     {dynamicOptions.length > 0 ? (
                         dynamicOptions.map((opt) => {
-                            const isKrg = opt.value.id !== 0 && opt.value.territory === 'krg';
+                            const territoryLabel =
+                                opt.value.id !== 0
+                                    ? (opt.value.territory?.name ??
+                                        territories.find((t) => t.id === opt.value.territory_id)?.name ??
+                                        '')
+                                    : '';
+
+                            const territoryIndex = territoryLabel
+                                ? territories.findIndex(
+                                    (t) => t.name.toLowerCase() === territoryLabel.toLowerCase()
+                                )
+                                : -1;
+                            const isAlternateTerritory = territoryIndex > 0 && territoryIndex % 2 === 1;
 
                             return (
                                 <div
                                     key={opt.value.id || 'all'}
                                     onClick={() => handleOptionClick(opt)}
-                                    className={`flex justify-between items-center gap-4 p-2.5 text-[1.15rem] cursor-pointer border-b border-[#333] last:border-b-0 text-[#f5f5f5] hover:bg-[#667] hover:text-white transition-colors ${isKrg ? 'bg-[#25232b]' : 'bg-[#1c1c1c]'
+                                    className={`flex justify-between items-center gap-4 p-2.5 text-[1.15rem] cursor-pointer border-b border-[#333] last:border-b-0 text-[#f5f5f5] hover:bg-[#667] hover:text-white transition-colors ${isAlternateTerritory ? 'bg-[#25232b]' : 'bg-[#1c1c1c]'
                                         }`}
                                 >
                                     <span className="min-w-0 truncate">
                                         {opt.label}
                                     </span>
 
-                                    {opt.value.id !== 0 && (
-                                        <span className={`shrink-0 text-sm ${isKrg ? 'text-[#c4b5fd]' : 'text-[#aaa]'
+                                    {opt.value.id !== 0 && territoryLabel && (
+                                        <span className={`shrink-0 text-sm uppercase ${isAlternateTerritory ? 'text-[#c4b5fd]' : 'text-[#aaa]'
                                             }`}>
-                                            {isKrg ? 'КРГ' : 'ЕКБ'}
+                                            {territoryLabel}
                                         </span>
                                     )}
                                 </div>

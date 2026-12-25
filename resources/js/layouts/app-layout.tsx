@@ -2,7 +2,6 @@ import { Link, usePage } from '@inertiajs/react';
 import { ReactNode } from 'react';
 /////////////////////////////////////
 import { PAGE_STYLE } from '@/pages/phones/types';
-import { TerritoryKey } from '@/types';
 import { VersionItem } from '@/pages/versions/types';
 import { HomeButton } from '@/components/custom/HomeButton';
 import { VersionsButton } from '@/components/custom/VersionsButton';
@@ -12,7 +11,6 @@ interface AppLayoutProps {
     children: ReactNode;
     leftControls?: ReactNode;
     actionVariant?: 'phones' | 'versions';
-    onTerritoryUpload?: (territory: TerritoryKey) => void;
     onDownload?: () => void;
     showDownload?: boolean;
 }

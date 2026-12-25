@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 ///////////////////////////////////////////////
 import { AddPersonUseFormType } from '@/pages/phones/partials/AddPersonModal/types';
 import { Department } from '../DepCard/types';
+
 interface useAddPersonModalProps {
     department: Department | null;
     onClose: () => void;
@@ -18,9 +19,8 @@ export const useAddPersonModal = ({ department, onClose }: useAddPersonModalProp
         extension: '',
         cabinet: '',
         ip: '',
-        territory: 'ekb',
-        isBoss: false as boolean,
-        isMiniBoss: false as boolean,
+        isBoss: false,
+        isMiniBoss: false,
     });
 
     useEffect(() => {
@@ -33,7 +33,6 @@ export const useAddPersonModal = ({ department, onClose }: useAddPersonModalProp
                 extension: '',
                 cabinet: '',
                 ip: '',
-                territory: department.group.territory,
                 isBoss: false,
                 isMiniBoss: false,
             });
@@ -88,6 +87,6 @@ export const useAddPersonModal = ({ department, onClose }: useAddPersonModalProp
         processing,
         departmentHasBoss,
         buttonStyle,
-        buttonBaseClass
+        buttonBaseClass,
     };
 };

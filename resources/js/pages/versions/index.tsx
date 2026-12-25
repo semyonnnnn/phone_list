@@ -1,10 +1,10 @@
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 import { Upload, Layers } from "lucide-react";
 ////////////////////////////////////////////
 import AppLayout from "@/layouts/app-layout";
-import { VersionPageProps } from "@/pages/versions/types";
-import { VersionItem } from "@/pages/versions/types";
+import { TerritoryItem } from "@/types";
+import { VersionPageProps, VersionItem } from "@/pages/versions/types";
 import { PopUp } from "@/components/custom/PopUp";
 import { VersionsSection } from "@/pages/versions/partials/VersionsSection";
 import { UploadsSection } from "@/pages/versions/partials/UploadsSection";
@@ -23,6 +23,10 @@ export default function Index({
     versions,
     flash,
 }: VersionsPageProps) {
+    const { territories = [] } = usePage<{
+        territories?: TerritoryItem[];
+    }>().props;
+
     const hasAnyVersions = !isDatabaseEmpty && versions.length > 0;
 
     const [activeSection, setActiveSection] = useState<"versions" | "upload">(
@@ -80,33 +84,17 @@ export default function Index({
         }, popupRemainingRef.current);
     };
 
-    const handleDownload = () => {
-        const form = document.createElement("form");
-        form.method = "GET";
-        form.action = route("files.download");
-        form.style.display = "none";
+    const territoryStats = territories.map((territory) => ({
+        id: territory.id,
+        name: territory.name,
+        totalCount: versions.filter((v) => v.territory_id === territory.id).length,
+        fileCount: versions.filter((v) => v.territory_id === territory.id && !v.is_manual).length,
+    }));
 
-        const csrfToken = (
-            document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement
-        )?.content;
-        if (csrfToken) {
-            const csrfInput = document.createElement("input");
-            csrfInput.type = "hidden";
-            csrfInput.name = "_token";
-            csrfInput.value = csrfToken;
-            form.appendChild(csrfInput);
-        }
-
-        document.body.appendChild(form);
-        form.submit();
-        form.remove();
-    };
-
-    const ekbTotalCount = versions.filter((v) => v.territory === "ekb").length;
-    const krgTotalCount = versions.filter((v) => v.territory === "krg").length;
-
-    const ekbFileCount = versions.filter((v) => v.territory === "ekb" && !v.is_manual).length;
-    const krgFileCount = versions.filter((v) => v.territory === "krg" && !v.is_manual).length;
+    const bannerTerritoriesLabel =
+        territories.length > 0
+            ? `[${territories.map((t) => t.name).join(" • ")}]`
+            : "[СПРАВОЧНИК]";
 
     const leftControls = (
         <div
@@ -141,24 +129,19 @@ export default function Index({
                 </button>
             </div>
 
-            {hasAnyVersions && (
-                <div className="flex items-center gap-1.5 text-[0.88rem] font-bold">
-                    <span
-                        title={`Файлов: ${ekbFileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${ekbTotalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
-                        className="border border-[#888] bg-white px-2 py-0.5 text-[#222]"
-                    >
-                        {activeSection === "upload"
-                            ? `[ЕКБ: ${ekbFileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
-                            : `[ЕКБ: ${ekbTotalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
-                    </span>
-                    <span
-                        title={`Файлов: ${krgFileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${krgTotalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
-                        className="border border-[#888] bg-white px-2 py-0.5 text-[#222]"
-                    >
-                        {activeSection === "upload"
-                            ? `[КРГ: ${krgFileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
-                            : `[КРГ: ${krgTotalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
-                    </span>
+            {hasAnyVersions && territoryStats.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[0.88rem] font-bold">
+                    {territoryStats.map((stat) => (
+                        <span
+                            key={stat.id}
+                            title={`Файлов: ${stat.fileCount}/${MAX_FILE_VERSIONS_PER_TERRITORY}, всего версий: ${stat.totalCount}/${MAX_TOTAL_VERSIONS_PER_TERRITORY}`}
+                            className="border border-[#888] bg-white px-2 py-0.5 text-[#222]"
+                        >
+                            {activeSection === "upload"
+                                ? `[${stat.name}: ${stat.fileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
+                                : `[${stat.name}: ${stat.totalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
+                        </span>
+                    ))}
                 </div>
             )}
         </div>
@@ -216,7 +199,7 @@ export default function Index({
                 >
                     <span className="text-xs font-bold tracking-widest text-[#777]">//</span>
                     <span className="text-xs font-bold tracking-[0.35em] text-[#666] [writing-mode:vertical-rl]">
-                        ПАНЕЛЬ ВЕРСИЙ // [ЕКБ • КРГ]
+                        ПАНЕЛЬ ВЕРСИЙ // {bannerTerritoriesLabel}
                     </span>
                     <span className="text-xs font-bold tracking-widest text-[#777]">//</span>
                 </div>

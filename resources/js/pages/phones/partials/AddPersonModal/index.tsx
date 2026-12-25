@@ -1,14 +1,23 @@
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { IconExclamationCircle, IconPlus, IconUser, IconUserCheck, IconX } from '@tabler/icons-react';
+import { usePage } from '@inertiajs/react';
 /////////////////////////////////////
 import { AddPersonModalProps } from '@/pages/phones/partials/AddPersonModal/types';
 import { useAddPersonModal } from '@/pages/phones/partials/AddPersonModal/useAddPersonModal';
+import { TerritoryItem } from '@/types';
 
 export function AddPersonModal({ department, onClose, isOpen }: AddPersonModalProps) {
+    const { territories = [] } = usePage<{ territories?: TerritoryItem[] }>().props;
     const { handleSubmit, data, errors, handleMiniBossToggle, setData, handleBossToggle, processing, departmentHasBoss, buttonStyle, buttonBaseClass } = useAddPersonModal({
         department,
         onClose,
     });
+
+    const territoryLabel = department
+        ? (department.group.territory_name
+            ?? territories.find((t) => t.id === department.group.territory_id)?.name
+            ?? '')
+        : '';
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -50,9 +59,11 @@ export function AddPersonModal({ department, onClose, isOpen }: AddPersonModalPr
                     {department && (
                         <div className="flex items-center justify-between gap-2 border border-[#bbb] bg-[#e5e5e5] px-3 py-2">
                             <span className="truncate text-[0.95rem] font-bold text-[#111]">{department.group.name}</span>
-                            <span className="shrink-0 bg-[#1c1c1c] px-2 py-0.5 text-[0.75rem] font-bold text-white">
-                                {department.group.territory === 'krg' ? 'КРГ' : 'ЕКБ'}
-                            </span>
+                            {territoryLabel && (
+                                <span className="shrink-0 bg-[#1c1c1c] px-2 py-0.5 text-[0.75rem] font-bold text-white uppercase">
+                                    {territoryLabel}
+                                </span>
+                            )}
                         </div>
                     )}
 

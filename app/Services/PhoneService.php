@@ -332,7 +332,7 @@ class PhoneService
             $extension = $this->clean($row['extension'] ?? '');
 
             $cleanRows[] = [
-                'group'     => $group,
+                'group' => $this->normalizeMixedScript($this->clean((string) ($row['group'] ?? ''))),
                 'person'    => $this->clean($row['person'] ?? ''),
                 'extension' => $extension !== '' ? $extension : null,
                 'phone'     => $this->clean($row['phone'] ?? ''),
@@ -375,6 +375,42 @@ class PhoneService
             'last_update'       => now(),
         ]);
     }
+
+    private function normalizeMixedScript(string $text): string
+    {
+        // Strip invisible formatting characters (zero-width spaces, soft hyphens, BOM)
+        $text = preg_replace('/\p{Cf}/u', '', $text) ?? $text;
+
+        $map = [
+            'A' => 'А',
+            'B' => 'В',
+            'C' => 'С',
+            'E' => 'Е',
+            'H' => 'Н',
+            'K' => 'К',
+            'M' => 'М',
+            'O' => 'О',
+            'P' => 'Р',
+            'T' => 'Т',
+            'X' => 'Х',
+            'a' => 'а',
+            'c' => 'с',
+            'e' => 'е',
+            'o' => 'о',
+            'p' => 'р',
+            'x' => 'х',
+            'y' => 'у',
+        ];
+
+        return preg_replace_callback(
+            '/(?<=\p{Cyrillic})[ABCEHKMOPTXaceopxy]|[ABCEHKMOPTXaceopxy](?=\p{Cyrillic})/u',
+            fn(array $m) => $map[$m[0]],
+            $text
+        ) ?? $text;
+    }
+
+
+
 
     private function mapPhoneRows(array $cleanRows, array $departmentIds, int $versionId): array
     {
