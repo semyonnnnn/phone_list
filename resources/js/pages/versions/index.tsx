@@ -136,7 +136,7 @@ export default function Index({
         activeSection === "territory"
             ? "Территории"
             : activeSection === "upload"
-                ? "Загрузка справочника"
+                ? "Загрузка"
                 : "Версии";
 
     const leftStripLabel =

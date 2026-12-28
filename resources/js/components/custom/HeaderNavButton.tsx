@@ -62,6 +62,7 @@ export const HeaderNavButton = ({
             aria-current={isActive ? 'page' : undefined}
             className={`inline-flex h-7 cursor-pointer items-center justify-center px-2.5 transition-colors ${stateClass} ${className}`}
         >
+            <span className='pr-2'>{title}</span>
             <Icon stroke={2} className="h-5 w-5" />
         </Link>
     );

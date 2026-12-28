@@ -163,7 +163,7 @@ function PhonesContent({
 
     return (
         <AppLayout leftControls={leftControls} rightControls={rightControls}>
-            <Head title="Справочник" />
+            <Head title="Главная" />
 
             <input
                 type="file"

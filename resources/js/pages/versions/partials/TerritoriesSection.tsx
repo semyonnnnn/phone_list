@@ -409,10 +409,10 @@ export function TerritoriesSection({
                                 !createForm.data.name.trim()
                             }
                             className={`inline-flex h-9.5 shrink-0 items-center gap-1.5 border px-4 text-[0.85rem] font-bold uppercase transition-colors ${createForm.processing ||
-                                    isAtTerritoryLimit ||
-                                    !createForm.data.name.trim()
-                                    ? "cursor-not-allowed border-[#999] bg-[#dcdcdc] text-[#666]"
-                                    : "cursor-pointer border-[#9e8624] bg-[#f3d458] text-[#111] hover:bg-[#e5c23b]"
+                                isAtTerritoryLimit ||
+                                !createForm.data.name.trim()
+                                ? "cursor-not-allowed border-[#999] bg-[#dcdcdc] text-[#666]"
+                                : "cursor-pointer border-[#9e8624] bg-[#f3d458] text-[#111] hover:bg-[#e5c23b]"
                                 }`}
                         >
                             <Plus className="h-4 w-4" />
@@ -513,9 +513,8 @@ export function TerritoriesSection({
                                                     : "bg-[#f2f2f2] hover:bg-white"
                                                     }`}
                                             >
-                                                {/* Стрелки сортировки (h-5) */}
-                                                <td className="border-r border-[#ccc] p-0 text-center align-middle">
-                                                    <div className="flex flex-col">
+                                                <td className="border-r h-px border-[#ccc] p-0 text-center align-middle">
+                                                    <div className="flex h-full flex-col">
                                                         <button
                                                             type="button"
                                                             disabled={
@@ -526,9 +525,9 @@ export function TerritoriesSection({
                                                                 handleMove(idx, -1)
                                                             }
                                                             aria-label="Переместить выше"
-                                                            className="flex h-5 w-full cursor-pointer items-center justify-center text-[#222] transition-colors hover:bg-[#e0e0e0] disabled:cursor-not-allowed disabled:opacity-30"
+                                                            className="flex flex-1 w-full cursor-pointer items-center justify-center text-[#222] transition-colors hover:bg-[#e0e0e0] disabled:cursor-not-allowed disabled:opacity-30"
                                                         >
-                                                            <ArrowUp className="h-3.5 w-3.5" />
+                                                            <ArrowUp className="h-5 w-5" />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -544,9 +543,9 @@ export function TerritoriesSection({
                                                                 handleMove(idx, 1)
                                                             }
                                                             aria-label="Переместить ниже"
-                                                            className="flex h-5 w-full cursor-pointer items-center justify-center border-t border-[#ccc] text-[#222] transition-colors hover:bg-[#e0e0e0] disabled:cursor-not-allowed disabled:opacity-30"
+                                                            className="flex flex-1 h-full w-full cursor-pointer items-center justify-center border-t border-[#ccc] text-[#222] transition-colors hover:bg-[#e0e0e0] disabled:cursor-not-allowed disabled:opacity-30"
                                                         >
-                                                            <ArrowDown className="h-3.5 w-3.5" />
+                                                            <ArrowDown className="h-5 w-5" />
                                                         </button>
                                                     </div>
                                                 </td>

@@ -15,7 +15,7 @@ class TerritoriesController extends Controller
         $territory = Territory::find($id);
         $territory->delete();
 
-        return back()->with('success', "Территория $territory->name удалена!");
+        return back()->with('success', "Территория '$territory->name' удалена!");
     }
 
     public function store(TerritoryStoreRequest $request)
@@ -27,7 +27,7 @@ class TerritoriesController extends Controller
             'sort_order' => (Territory::max('sort_order') ?? 0) + 1,
         ]);
 
-        return back()->with('success', "Версия $name создана!");
+        return back()->with('success', "Версия '$name' создана!");
     }
 
     public function update(TerritoryUpdateRequest $request)

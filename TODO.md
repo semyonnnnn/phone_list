@@ -16,4 +16,6 @@
 
 # fix
 
-- ...
+- territory 5-letter code (`code`, max 5 chars): add to `territories` table/form; display on main dropdowns and `TerritoriesSection` (versions page)
+- keep full territory `name` next to department headers on main page and pass into FastAPI `.docx` generator
+- truncate long department names (`truncate` + `title` tooltip) when exceeding max width on main page and inside dropdowns
