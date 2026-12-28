@@ -8,6 +8,7 @@ use App\Http\Controllers\FileController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\VersionController;
 use App\Http\Controllers\TrashController;
+use App\Http\Controllers\TerritoriesController;
 
 // Publicly accessible main view
 Route::get('/', [PhoneController::class, 'index'])->name('phones.index');
@@ -41,6 +42,10 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/versions/{id}', [VersionController::class, 'destroy'])->name('versions.destroy');
     Route::post('/versions/{version}/restore', [VersionController::class, 'restore'])->name('versions.restore');
     Route::post('/versions/{version}/fork', [VersionController::class, 'fork'])->name('versions.fork');
+
+    Route::delete('/territories/{id}', [TerritoriesController::class, 'destroy'])->name('territories.destroy');
+    Route::post('/territories', [TerritoriesController::class, 'store'])->name('territories.store');
+    Route::patch('/territories', [TerritoriesController::class, 'update'])->name('territories.update');
 
     Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
 });

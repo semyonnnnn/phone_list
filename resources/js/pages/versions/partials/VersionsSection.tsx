@@ -264,7 +264,6 @@ function SharedColGroup() {
     return (
         <colgroup>
             <col className="w-20" />
-            <col className="w-18.5" />
             <col />
             <col className="w-35" />
             <col className="w-32.5" />
@@ -327,18 +326,6 @@ function VersionRow({
                 </div>
             </td>
 
-            {/* Территория */}
-            <td className="border-r border-[#ccc] px-2 py-2 text-center">
-                <span
-                    className={`inline-block w-full border py-0.5 text-[0.9rem] font-bold tracking-wider ${isAltBadge
-                        ? "border-[#3c3859] bg-[#5a5482] text-white"
-                        : "border-[#2e2e2e] bg-[#4a4a4a] text-white"
-                        }`}
-                >
-                    {territoryLabel}
-                </span>
-            </td>
-
             {/* Редактируемое примечание + имя файла */}
             <td className="border-r border-[#ccc] px-2.5 py-2">
                 <div className="relative flex items-center border-b border-[#777] transition-colors focus-within:border-black">
@@ -367,7 +354,16 @@ function VersionRow({
                             {`создана: ${created_date} ${created_time}`}
                         </span>
                     </div>
+                    <span
+                        className={`inline-block w-fit border py-0.5 px-2 text-[0.9rem] font-bold tracking-wider ${isAltBadge
+                            ? "border-[#3c3859] bg-[#5a5482] text-white"
+                            : "border-[#2e2e2e] bg-[#4a4a4a] text-white"
+                            }`}
+                    >
+                        {territoryLabel}
+                    </span>
                 </div>
+
             </td>
 
             {/* Дата */}

@@ -11,7 +11,6 @@ class Territory extends Model
     public const MAX_TERRITORIES = 5;
 
     protected $fillable = [
-        'code',
         'name',
         'sort_order',
     ];

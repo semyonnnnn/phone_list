@@ -1,460 +1,686 @@
-import { FormEvent, useState } from "react";
-import { router, useForm } from "@inertiajs/react";
-import {
-    AlertTriangle,
-    ArrowDown,
-    ArrowUp,
-    Check,
-    Edit3,
-    Flame,
-    MapPin,
-    Plus,
-    Trash2,
-    X,
-} from "lucide-react";
-import { TerritoryItem } from "@/types";
-import { VersionItem } from "@/pages/versions/types";
-
-const MAX_TERRITORIES = 5;
+import { useEffect, useState } from "react";
+import { router, useForm, usePage } from "@inertiajs/react";
+import { ArrowUp, ArrowDown, Trash2, Pencil, Plus, MapPin } from "lucide-react";
+import { IconX, IconTrash, IconFlame } from "@tabler/icons-react";
+import { ChangesModal } from "@/components/custom/ChangesModal";
+import { TerritoryItem, VersionItem } from "@/pages/versions/types";
 
 interface TerritoriesSectionProps {
     territories: TerritoryItem[];
     versions: VersionItem[];
+    maxTerritories?: number;
+    maxFileVersionsPerTerritory?: number;
+    maxManualCopiesPerFile?: number;
+}
+
+type TerritoryFormRow = {
+    id: number;
+    name: string;
+    sort_order: number;
+};
+
+type TerritoriesForm = {
+    territories: TerritoryFormRow[];
+};
+
+function getTerritoryPastelAccent(seed: number): string {
+    const hue = Math.round((seed * 137.508) % 360);
+    return `hsl(${hue}, 38%, 68%)`;
+}
+
+function CheckerDelimiter() {
+    return (
+        <div
+            aria-hidden="true"
+            className="h-2 w-full border border-[#555]"
+            style={{
+                background:
+                    "conic-gradient(#111 90deg, #555 90deg 180deg, #111 180deg 270deg, #555 270deg)",
+                backgroundSize: "0.5rem 0.5rem",
+            }}
+        />
+    );
+}
+
+function TerritoryDeleteConfirmModal({
+    target,
+    versionsCount,
+    onClose,
+    onConfirm,
+}: {
+    target: TerritoryItem | null;
+    versionsCount: number;
+    onClose: () => void;
+    onConfirm: (id: number) => void;
+}) {
+    const [processing, setProcessing] = useState(false);
+
+    if (!target) {
+        return null;
+    }
+
+    const handleConfirmDelete = () => {
+        if (processing) return;
+        setProcessing(true);
+        onConfirm(target.id);
+        setProcessing(false);
+        onClose();
+    };
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 font-mono"
+            onClick={onClose}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-territory-modal-title"
+        >
+            <div
+                className="relative w-full max-w-lg"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 h-7.5 w-7.5 border-4 border-b-0 border-l-0 border-white" />
+                <div className="pointer-events-none absolute -bottom-2.5 -left-2.5 z-20 h-7.5 w-7.5 border-4 border-t-0 border-r-0 border-red-500 shadow-[-6px_6px_0px_rgba(0,0,0,0.4)]" />
+
+                <div
+                    className="relative overflow-hidden border border-white bg-[#f5f5f5] text-[#111] shadow-[8px_8px_0px_rgba(0,0,0,0.6)]"
+                    style={{ borderRadius: 0 }}
+                >
+                    <div
+                        className="flex items-center justify-between gap-2 p-2.5"
+                        style={{
+                            background:
+                                "conic-gradient(#000 90deg, #667 90deg 180deg, #000 180deg 270deg, #667 270deg)",
+                            backgroundSize: "0.5rem 0.5rem",
+                        }}
+                    >
+                        <div className="flex items-stretch">
+                            <div
+                                id="delete-territory-modal-title"
+                                className="border border-[#ccc] bg-[#f5f5f5] px-3.5 py-1.5 text-[#111]"
+                            >
+                                <div className="text-[1.1rem] font-bold tracking-wide">
+                                    Территория: {target.name}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            disabled={processing}
+                            aria-label="Закрыть"
+                            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#667] bg-[#1a1a1a] text-white transition-colors hover:bg-[#333] disabled:opacity-50"
+                        >
+                            <IconX size={18} stroke={2} />
+                        </button>
+                    </div>
+
+                    <div className="p-6">
+                        <div className="border-2 border-black bg-white p-4 shadow-[4px_4px_0px_rgba(50,50,50,0.5)]">
+                            <div className="flex items-center gap-2 border-b border-black pb-2 text-[0.85rem] font-black uppercase tracking-widest">
+                                <IconFlame
+                                    size={20}
+                                    stroke={2.5}
+                                    className="shrink-0 text-red-600"
+                                    aria-hidden="true"
+                                />
+                                <span className="text-red-600">Критическое действие:</span>
+                                <span>удаление территории</span>
+                            </div>
+                            <div className="mt-3 space-y-1.5">
+                                <p className="text-[1.05rem] font-bold leading-snug text-[#111]">
+                                    Вы уверены, что хотите удалить территорию «{target.name}»
+                                    {versionsCount > 0 &&
+                                        ` и все связанные с ней версии (${versionsCount} шт.)`}
+                                    ?
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="mt-6 flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                disabled={processing}
+                                className="cursor-pointer border border-[#999] bg-white px-5 py-2 text-[0.95rem] font-bold text-[#111] transition-colors hover:bg-[#e5e5e5] disabled:opacity-50"
+                            >
+                                Отмена
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleConfirmDelete}
+                                disabled={processing}
+                                className="inline-flex cursor-pointer items-center gap-2 border border-red-900 bg-red-600 px-5 py-2 text-[0.95rem] font-bold text-white transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-50"
+                            >
+                                <IconTrash size={16} stroke={2} aria-hidden="true" />
+                                {processing ? "Удаление..." : "Удалить территорию"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+const buildRows = (items: TerritoryItem[]): TerritoryFormRow[] =>
+    [...items]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((t, index) => ({
+            id: t.id,
+            name: t.name,
+            sort_order: t.sort_order ?? index + 1,
+        }));
+
+function readBackendNumber(
+    propValue: number | undefined,
+    pageProps: Record<string, unknown>,
+    keys: string[]
+): number | undefined {
+    if (typeof propValue === "number") {
+        return propValue;
+    }
+    for (const key of keys) {
+        const direct = pageProps[key];
+        if (typeof direct === "number") {
+            return direct;
+        }
+    }
+    const limits = pageProps.limits;
+    if (limits && typeof limits === "object") {
+        const limitsObj = limits as Record<string, unknown>;
+        for (const key of keys) {
+            if (typeof limitsObj[key] === "number") {
+                return limitsObj[key] as number;
+            }
+        }
+    }
+    return undefined;
 }
 
 export function TerritoriesSection({
     territories,
     versions,
+    maxTerritories: maxTerritoriesProp,
+    maxFileVersionsPerTerritory: maxFileProp,
+    maxManualCopiesPerFile: maxManualProp,
 }: TerritoriesSectionProps) {
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const pageProps = usePage<Record<string, unknown>>().props;
+
+    // Все лимиты приходят исключительно с бэкенда (через пропсы компонента или pageProps)
+    const maxTerritories = readBackendNumber(maxTerritoriesProp, pageProps, [
+        "maxTerritories",
+        "max_territories",
+        "territoriesLimit",
+        "territories_limit",
+    ]);
+
+    const maxFileSlots =
+        readBackendNumber(maxFileProp, pageProps, [
+            "maxFileVersionsPerTerritory",
+            "max_file_versions_per_territory",
+            "maxFileVersions",
+            "max_file_versions",
+        ]) ?? 2;
+
+    const maxManualPerFile =
+        readBackendNumber(maxManualProp, pageProps, [
+            "maxManualCopiesPerFile",
+            "max_manual_copies_per_file",
+            "maxManualVersionsPerFile",
+            "max_manual_versions_per_file",
+        ]) ?? 2;
+
+    // 1 файловая версия + maxManualPerFile ручных копий = максимум версий в одном файловом слоте
+    const maxVersionsPerFileSlot = 1 + maxManualPerFile;
+
+    const [deleteTarget, setDeleteTarget] = useState<TerritoryItem | null>(null);
+    const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
+
+    const editForm = useForm<TerritoriesForm>({
+        territories: buildRows(territories),
+    });
+
+    const createForm = useForm<{ name: string }>({
         name: "",
     });
 
-    const [editingId, setEditingId] = useState<number | null>(null);
-    const [editName, setEditName] = useState("");
-    const [editError, setEditError] = useState<string | null>(null);
-    const [savingEdit, setSavingEdit] = useState(false);
-    const [reordering, setReordering] = useState(false);
+    useEffect(() => {
+        editForm.setData("territories", buildRows(territories));
+        setRowErrors({});
+    }, [territories]);
 
-    const [deleteTarget, setDeleteTarget] = useState<TerritoryItem | null>(null);
-    const [deleting, setDeleting] = useState(false);
+    const initialRows = buildRows(territories);
+    const hasChanges =
+        editForm.data.territories.length !== initialRows.length ||
+        editForm.data.territories.some(
+            (row, idx) =>
+                row.id !== initialRows[idx]?.id ||
+                row.name.trim() !== initialRows[idx]?.name
+        );
 
-    const canCreate = territories.length < MAX_TERRITORIES;
+    const isAtTerritoryLimit =
+        maxTerritories !== undefined && territories.length >= maxTerritories;
 
-    const handleCreate = (e: FormEvent) => {
-        e.preventDefault();
-        if (!canCreate || processing || !data.name.trim()) return;
-
-        post(route("territories.store"), {
-            preserveScroll: true,
-            onSuccess: () => reset("name"),
+    const handleNameChange = (id: number, newName: string) => {
+        setRowErrors((prev) => {
+            if (!prev[id]) return prev;
+            const next = { ...prev };
+            delete next[id];
+            return next;
         });
-    };
-
-    const startEditing = (territory: TerritoryItem) => {
-        setEditingId(territory.id);
-        setEditName(territory.name);
-        setEditError(null);
-    };
-
-    const cancelEditing = () => {
-        setEditingId(null);
-        setEditName("");
-        setEditError(null);
-    };
-
-    const handleSaveEdit = (territory: TerritoryItem) => {
-        const trimmed = editName.trim();
-        if (!trimmed) {
-            setEditError("Введите название территории.");
-            return;
-        }
-        if (trimmed === territory.name) {
-            cancelEditing();
-            return;
-        }
-
-        setSavingEdit(true);
-        setEditError(null);
-
-        router.patch(
-            route("territories.update", territory.id),
-            { name: trimmed },
-            {
-                preserveScroll: true,
-                onSuccess: () => cancelEditing(),
-                onError: (errs) => {
-                    setEditError(errs.name ?? "Не удалось обновить территорию.");
-                },
-                onFinish: () => setSavingEdit(false),
-            }
+        editForm.setData(
+            "territories",
+            editForm.data.territories.map((row) =>
+                row.id === id ? { ...row, name: newName } : row
+            )
         );
     };
 
     const handleMove = (index: number, direction: -1 | 1) => {
         const targetIndex = index + direction;
-        if (reordering || targetIndex < 0 || targetIndex >= territories.length) {
+        if (targetIndex < 0 || targetIndex >= editForm.data.territories.length) {
             return;
         }
-
-        const nextOrder = [...territories];
-        const [moved] = nextOrder.splice(index, 1);
-        nextOrder.splice(targetIndex, 0, moved);
-
-        setReordering(true);
-        router.post(
-            route("territories.reorder"),
-            { ids: nextOrder.map((t) => t.id) },
-            {
-                preserveScroll: true,
-                onFinish: () => setReordering(false),
-            }
+        const next = [...editForm.data.territories];
+        const [moved] = next.splice(index, 1);
+        next.splice(targetIndex, 0, moved);
+        editForm.setData(
+            "territories",
+            next.map((row, idx) => ({ ...row, sort_order: idx + 1 }))
         );
     };
 
-    const handleConfirmDelete = () => {
-        if (!deleteTarget || deleting) return;
+    const handleSaveChanges = () => {
+        const errors: Record<number, string> = {};
+        for (const row of editForm.data.territories) {
+            if (!row.name.trim()) {
+                errors[row.id] = "Название территории не может быть пустым";
+            }
+        }
+        if (Object.keys(errors).length > 0) {
+            setRowErrors(errors);
+            return;
+        }
 
-        setDeleting(true);
-        router.delete(route("territories.destroy", deleteTarget.id), {
+        editForm.patch(route("territories.update"), {
             preserveScroll: true,
-            onSuccess: () => setDeleteTarget(null),
-            onFinish: () => setDeleting(false),
         });
     };
 
-    const targetVersionsCount = deleteTarget
-        ? versions.filter((v) => v.territory_id === deleteTarget.id).length
-        : 0;
+    const handleCancelChanges = () => {
+        editForm.setData("territories", buildRows(territories));
+        setRowErrors({});
+    };
+
+    const handleConfirmDelete = (id: number) => {
+        router.delete(route("territories.destroy", id), {
+            preserveScroll: true,
+        });
+    };
+
+    const handleCreateTerritory = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (
+            !createForm.data.name.trim() ||
+            createForm.processing ||
+            isAtTerritoryLimit
+        ) {
+            return;
+        }
+
+        createForm.post(route("territories.store"), {
+            preserveScroll: true,
+            onSuccess: () => createForm.reset("name"),
+        });
+    };
 
     return (
-        <div
-            className="flex flex-col gap-5"
-            style={{ fontFamily: '"Courier New", Courier, monospace' }}
-        >
-            {/* Блок создания новой территории (белая карточка в едином стиле с UploadsSection) */}
-            <div className="relative border border-white bg-[#f5f5f5] p-5 text-[#111] shadow-[4px_4px_0px_rgba(255,255,255,0.2)]">
-                {/* Фирменные уголки */}
-                <div className="pointer-events-none absolute -top-2 -right-2 h-4 w-4 border-t-2 border-r-2 border-white" />
-                <div className="pointer-events-none absolute -bottom-2 -left-2 h-4 w-4 border-b-2 border-l-2 border-white" />
+        <>
+            <TerritoryDeleteConfirmModal
+                target={deleteTarget}
+                versionsCount={
+                    deleteTarget
+                        ? versions.filter((v) => v.territory_id === deleteTarget.id).length
+                        : 0
+                }
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={handleConfirmDelete}
+            />
 
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2.5">
-                    <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 shrink-0 text-[#111]" />
-                        <h2 className="text-[1.05rem] font-bold tracking-wider text-[#111] uppercase">
-                            Управление территориями
-                        </h2>
+            {/* Блок управления и создания территорий */}
+            <div className="relative font-mono">
+                <div className="pointer-events-none absolute -top-1.5 -right-1.5 z-10 h-4 w-4 border-2 border-b-0 border-l-0 border-white" />
+                <div className="pointer-events-none absolute -bottom-1.5 -left-1.5 z-10 h-4 w-4 border-2 border-t-0 border-r-0 border-[#f3d458]" />
+
+                <div className="border-2 border-[#777] bg-[#f5f5f5] p-4 text-[#111] shadow-[6px_6px_0px_rgba(255,255,255,0.15)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2.5">
+                        <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4 shrink-0 text-[#111]" />
+                            <h2 className="text-[1rem] font-black uppercase tracking-wider text-[#111]">
+                                УПРАВЛЕНИЕ ТЕРРИТОРИЯМИ
+                            </h2>
+                        </div>
+
+                        <div className="border border-[#777] bg-white px-2.5 py-0.5 text-[0.82rem] font-bold text-[#111] tabular-nums">
+                            Слотов: {territories.length}
+                            {maxTerritories !== undefined ? ` / ${maxTerritories}` : ""}
+                        </div>
                     </div>
 
-                    <span
-                        className={`border px-2.5 py-0.5 text-[0.82rem] font-bold ${canCreate
-                                ? "border-[#888] bg-white text-[#222]"
-                                : "border-red-700 bg-red-100 text-red-800"
-                            }`}
-                    >
-                        Слотов: {territories.length} / {MAX_TERRITORIES}
-                    </span>
-                </div>
-
-                <p className="mb-4 text-[0.9rem] text-[#333]">
-                    Максимум {MAX_TERRITORIES} территорий в справочнике. Создайте новую территорию, измените название или задайте порядок отображения вкладок.
-                </p>
-
-                <form onSubmit={handleCreate} className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                    <div className="flex-1">
-                        <label htmlFor="new-territory-name" className="sr-only">
-                            Название территории
-                        </label>
-                        <input
-                            id="new-territory-name"
-                            type="text"
-                            maxLength={50}
-                            disabled={!canCreate || processing}
-                            value={data.name}
-                            onChange={(e) => setData("name", e.target.value)}
-                            placeholder={
-                                canCreate
-                                    ? "Название территории (например: ЕКБ, КРГ, ЧЛБ)..."
-                                    : "Достигнут лимит территорий (5)"
-                            }
-                            className="w-full border border-[#888] bg-white px-3 py-2 text-[0.95rem] font-bold text-[#111] placeholder-[#777] transition-colors outline-none focus:border-black disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:opacity-60"
-                        />
-                        {errors.name && (
-                            <p className="mt-1.5 flex items-center gap-1.5 text-[0.82rem] font-bold text-red-700">
-                                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                                <span>{errors.name}</span>
-                            </p>
-                        )}
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={!canCreate || processing || !data.name.trim()}
-                        className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-black bg-[#1c1c1c] px-5 py-2 text-[0.95rem] font-bold tracking-wider text-white uppercase transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                        <Plus className="h-4 w-4 stroke-[2.5]" />
-                        <span>{processing ? "Создание..." : "Добавить"}</span>
-                    </button>
-                </form>
-
-                {!canCreate && (
-                    <p className="mt-2.5 text-[0.84rem] font-bold text-[#444]">
-                        Достигнут максимум ({MAX_TERRITORIES}). Чтобы добавить новую территорию, удалите одну из существующих.
+                    <p className="mt-2.5 text-[0.85rem] text-[#444]">
+                        {maxTerritories !== undefined
+                            ? `Максимум ${maxTerritories} территорий в справочнике. `
+                            : ""}
+                        Создайте новую территорию, измените название или задайте порядок отображения вкладок.
                     </p>
-                )}
-            </div>
 
-            {/* Список существующих территорий (белые карточки строк в едином стиле с VersionsSection) */}
-            <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#555] pb-2">
-                    <span className="text-[0.88rem] font-bold tracking-wider text-[#ddd] uppercase">
-                        Активные территории ({territories.length}):
-                    </span>
-                    <span className="text-[0.8rem] text-[#999]">
-                        Порядок определяет расположение вкладок в справочнике
-                    </span>
-                </div>
-
-                {territories.length === 0 ? (
-                    <div className="border border-white bg-[#f5f5f5] p-8 text-center text-[#111]">
-                        <p className="text-[1.05rem] font-bold">
-                            Территории ещё не созданы
-                        </p>
-                        <p className="mt-1 text-[0.88rem] text-[#444]">
-                            Добавьте первую территорию выше, чтобы загружать файлы справочника и создавать отделы.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-2.5">
-                        {territories.map((territory, idx) => {
-                            const isEditing = editingId === territory.id;
-                            const territoryVersionsCount = versions.filter(
-                                (v) => v.territory_id === territory.id
-                            ).length;
-
-                            return (
-                                <div
-                                    key={territory.id}
-                                    className="flex flex-col justify-between gap-3 border border-white bg-[#f5f5f5] p-3 text-[#111] shadow-[3px_3px_0px_rgba(255,255,255,0.15)] transition-colors hover:bg-white sm:flex-row sm:items-center"
-                                >
-                                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                                        {/* Кнопки сортировки */}
-                                        <div className="flex shrink-0 flex-col border border-black bg-white">
-                                            <button
-                                                type="button"
-                                                disabled={reordering || idx === 0}
-                                                onClick={() => handleMove(idx, -1)}
-                                                title="Переместить выше"
-                                                aria-label="Переместить выше"
-                                                className="cursor-pointer px-1.5 py-0.5 text-[#111] transition-colors hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-                                            >
-                                                <ArrowUp className="h-3.5 w-3.5" />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                disabled={reordering || idx === territories.length - 1}
-                                                onClick={() => handleMove(idx, 1)}
-                                                title="Переместить ниже"
-                                                aria-label="Переместить ниже"
-                                                className="cursor-pointer border-t border-black px-1.5 py-0.5 text-[#111] transition-colors hover:bg-black hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-                                            >
-                                                <ArrowDown className="h-3.5 w-3.5" />
-                                            </button>
-                                        </div>
-
-                                        {/* Бейдж позиции в стиле номера версии */}
-                                        <div className="flex shrink-0 flex-col items-center border border-black bg-white px-2.5 py-1">
-                                            <span className="text-[0.95rem] font-bold leading-tight text-[#111]">
-                                                {idx + 1}
-                                            </span>
-                                            <span className="mt-0.5 bg-[#1c1c1c] px-1.5 py-0.2 text-[0.65rem] font-bold tracking-wider text-white uppercase">
-                                                ПОЗ
-                                            </span>
-                                        </div>
-
-                                        {isEditing ? (
-                                            <div className="min-w-0 flex-1">
-                                                <input
-                                                    type="text"
-                                                    maxLength={50}
-                                                    autoFocus
-                                                    value={editName}
-                                                    disabled={savingEdit}
-                                                    onChange={(e) => setEditName(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === "Enter") {
-                                                            e.preventDefault();
-                                                            handleSaveEdit(territory);
-                                                        } else if (e.key === "Escape") {
-                                                            cancelEditing();
-                                                        }
-                                                    }}
-                                                    className="w-full max-w-xs border-2 border-black bg-white px-2.5 py-1 text-[1rem] font-bold text-[#111] outline-none"
-                                                />
-                                                {editError && (
-                                                    <p className="mt-1 text-[0.8rem] font-bold text-red-700">
-                                                        {editError}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <div className="flex min-w-0 flex-wrap items-center gap-3">
-                                                <span className="bg-[#555] px-3 py-1 text-[0.95rem] font-bold tracking-wider text-white uppercase">
-                                                    {territory.name}
-                                                </span>
-
-                                                <span className="border border-[#999] bg-white px-2.5 py-0.5 text-[0.82rem] font-bold text-[#222]">
-                                                    Версий: {territoryVersionsCount}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Действия со строкой */}
-                                    <div className="flex shrink-0 items-center justify-end gap-2">
-                                        {isEditing ? (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    disabled={savingEdit}
-                                                    onClick={() => handleSaveEdit(territory)}
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 border border-black bg-[#f3d458] px-3 py-1.5 text-[0.82rem] font-bold text-[#111] uppercase transition-colors hover:bg-[#ffe066] disabled:opacity-50"
-                                                >
-                                                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                                                    <span>Сохранить</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={savingEdit}
-                                                    onClick={cancelEditing}
-                                                    className="inline-flex cursor-pointer items-center gap-1 border border-[#888] bg-white px-2.5 py-1.5 text-[0.82rem] font-bold text-[#222] uppercase transition-colors hover:bg-[#e5e5e5] disabled:opacity-50"
-                                                >
-                                                    <X className="h-3.5 w-3.5" />
-                                                    <span>Отмена</span>
-                                                </button>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => startEditing(territory)}
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 border border-black bg-[#1c1c1c] px-3 py-1.5 text-[0.82rem] font-bold text-white uppercase transition-colors hover:bg-black"
-                                                >
-                                                    <Edit3 className="h-3.5 w-3.5" />
-                                                    <span>Изменить</span>
-                                                </button>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setDeleteTarget(territory)}
-                                                    title="Удалить территорию"
-                                                    aria-label={`Удалить территорию ${territory.name}`}
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 border border-[#888] bg-white px-2.5 py-1.5 text-[0.82rem] font-bold text-[#222] uppercase transition-colors hover:border-red-700 hover:bg-red-600 hover:text-white"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                    <span>Удалить</span>
-                                                </button>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
-
-            {/* Модальное окно подтверждения каскадного удаления территории */}
-            {deleteTarget && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-                    onClick={() => !deleting && setDeleteTarget(null)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="delete-territory-modal-title"
-                >
-                    <div
-                        className="relative w-full max-w-lg"
-                        onClick={(e) => e.stopPropagation()}
+                    <form
+                        onSubmit={handleCreateTerritory}
+                        className="mt-3 flex items-stretch gap-2"
                     >
-                        {/* Уголки в стиле проекта */}
-                        <div className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 h-[30px] w-[30px] border-4 border-b-0 border-l-0 border-white" />
-                        <div className="pointer-events-none absolute -bottom-2.5 -left-2.5 z-20 h-[30px] w-[30px] border-4 border-t-0 border-r-0 border-red-500 shadow-[-6px_6px_0px_rgba(0,0,0,0.4)]" />
+                        <div className="min-w-0 flex-1">
+                            <input
+                                type="text"
+                                maxLength={50}
+                                disabled={createForm.processing || isAtTerritoryLimit}
+                                value={createForm.data.name}
+                                onChange={(e) =>
+                                    createForm.setData("name", e.target.value)
+                                }
+                                placeholder="Название территории..."
+                                aria-label="Название новой территории"
+                                className="h-9.5 w-full border border-[#888] bg-white px-3 text-[0.95rem] font-bold text-[#111] placeholder:font-normal placeholder:text-[#777] focus:border-black focus:outline-none disabled:bg-[#e5e5e5] disabled:text-[#777]"
+                            />
+                            {createForm.errors.name && (
+                                <p className="mt-1 text-[0.78rem] font-bold text-red-700">
+                                    {createForm.errors.name}
+                                </p>
+                            )}
+                        </div>
 
-                        <div className="relative overflow-hidden border border-white bg-[#f5f5f5] text-[#111] shadow-[8px_8px_0px_rgba(0,0,0,0.6)]">
-                            {/* Шахматная шапка */}
-                            <div
-                                className="flex items-center justify-between gap-2 p-2.5"
-                                style={{
-                                    background:
-                                        "conic-gradient(#000 90deg, #667 90deg 180deg, #000 180deg 270deg, #667 270deg)",
-                                    backgroundSize: "0.5rem 0.5rem",
-                                }}
-                            >
-                                <div
-                                    id="delete-territory-modal-title"
-                                    className="border border-[#ccc] bg-[#f5f5f5] px-3.5 py-1.5 text-[1.05rem] font-bold text-[#111]"
-                                >
-                                    Удаление территории: {deleteTarget.name}
-                                </div>
+                        <button
+                            type="submit"
+                            disabled={
+                                createForm.processing ||
+                                isAtTerritoryLimit ||
+                                !createForm.data.name.trim()
+                            }
+                            className={`inline-flex h-9.5 shrink-0 items-center gap-1.5 border px-4 text-[0.85rem] font-bold uppercase transition-colors ${createForm.processing ||
+                                    isAtTerritoryLimit ||
+                                    !createForm.data.name.trim()
+                                    ? "cursor-not-allowed border-[#999] bg-[#dcdcdc] text-[#666]"
+                                    : "cursor-pointer border-[#9e8624] bg-[#f3d458] text-[#111] hover:bg-[#e5c23b]"
+                                }`}
+                        >
+                            <Plus className="h-4 w-4" />
+                            <span>
+                                {createForm.processing ? "Создание..." : "Добавить"}
+                            </span>
+                        </button>
 
-                                <button
-                                    type="button"
-                                    disabled={deleting}
-                                    onClick={() => setDeleteTarget(null)}
-                                    aria-label="Закрыть"
-                                    className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#667] bg-[#1a1a1a] text-white transition-colors hover:bg-[#333] disabled:opacity-50"
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
+                    </form>
+                </div>
+            </div>
 
-                            {/* Тело модального окна */}
-                            <div className="p-6">
-                                <div className="border-2 border-black bg-white p-4 shadow-[4px_4px_0px_rgba(50,50,50,0.5)]">
-                                    <div className="flex items-center gap-2 border-b border-black pb-2 text-[0.8rem] font-black tracking-widest uppercase">
-                                        <Flame className="h-5 w-5 shrink-0 text-red-600" />
-                                        <span className="text-red-600">Необратимое удаление</span>
-                                    </div>
+            {editForm.data.territories.length > 0 && <CheckerDelimiter />}
 
-                                    <p className="mt-3 text-[1rem] leading-snug font-bold text-[#111]">
-                                        Вы уверены, что хотите удалить территорию «{deleteTarget.name}»?
-                                    </p>
+            {/* Таблица активных территорий */}
+            {editForm.data.territories.length === 0 ? (
+                <div className="border-2 border-[#777] bg-[#e8e8e8] p-6 text-center font-mono font-bold text-[#333]">
+                    Активных территорий пока нет. Добавьте первую территорию выше.
+                </div>
+            ) : (
+                <div className="relative font-mono">
+                    <div className="pointer-events-none absolute -top-1.5 -right-1.5 z-10 h-4 w-4 border-2 border-b-0 border-l-0 border-white" />
+                    <div className="pointer-events-none absolute -bottom-1.5 -left-1.5 z-10 h-4 w-4 border-2 border-t-0 border-r-0 border-[#f3d458]" />
 
-                                    <p className="mt-2 text-[0.88rem] leading-relaxed text-[#333]">
-                                        Вместе с территорией будут безвозвратно удалены{" "}
-                                        <span className="font-bold text-red-700">
-                                            все её версии ({targetVersionsCount}), все отделы и все записи сотрудников
-                                        </span>
-                                        .
-                                    </p>
-                                </div>
+                    <div className="overflow-hidden border-2 border-[#777] bg-[#e8e8e8] text-black shadow-[6px_6px_0px_rgba(255,255,255,0.15)]">
+                        <div className="flex items-center justify-between border-b-2 border-[#777] bg-[#dcdcdc] px-3 py-1.5 text-[0.78rem] font-bold text-[#444]">
+                            <span className="uppercase tracking-wider text-[#111]">
+                                Активные территории ({editForm.data.territories.length})
+                            </span>
+                            <span>
+                                Порядок определяет расположение вкладок в справочнике
+                            </span>
+                        </div>
 
-                                <div className="mt-6 flex items-center justify-end gap-3">
-                                    <button
-                                        type="button"
-                                        disabled={deleting}
-                                        onClick={() => setDeleteTarget(null)}
-                                        className="cursor-pointer border border-[#999] bg-white px-5 py-2 text-[0.95rem] font-bold text-[#111] transition-colors hover:bg-[#e5e5e5] disabled:opacity-50"
-                                    >
-                                        Отмена
-                                    </button>
+                        <div className="overflow-x-auto">
+                            <table className="w-full table-fixed border-collapse text-left">
+                                <colgroup>
+                                    <col className="w-12" />
+                                    <col className="w-18" />
+                                    <col />
+                                    <col className="w-36" />
+                                    <col className="w-32" />
+                                </colgroup>
+                                <tbody>
+                                    {editForm.data.territories.map((draftItem, idx) => {
+                                        const original = initialRows.find(
+                                            (r) => r.id === draftItem.id
+                                        );
+                                        const isNameDirty =
+                                            original !== undefined &&
+                                            draftItem.name !== original.name;
 
-                                    <button
-                                        type="button"
-                                        disabled={deleting}
-                                        onClick={handleConfirmDelete}
-                                        className="inline-flex cursor-pointer items-center gap-2 border border-red-900 bg-red-600 px-5 py-2 text-[0.95rem] font-bold text-white transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-50"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                        <span>{deleting ? "Удаление..." : "Удалить территорию"}</span>
-                                    </button>
-                                </div>
-                            </div>
+                                        const territoryVersions = versions.filter(
+                                            (v) => v.territory_id === draftItem.id
+                                        );
+
+                                        // Каждая файловая версия = отдельный слот (сортируем по дате/id создания)
+                                        const fileVersions = territoryVersions
+                                            .filter((v) => !v.is_manual)
+                                            .sort((a, b) => a.id - b.id);
+
+                                        const fileSlots = Array.from(
+                                            { length: maxFileSlots },
+                                            (_, slotIdx) => {
+                                                const fileVer = fileVersions[slotIdx];
+                                                if (!fileVer) {
+                                                    return null;
+                                                }
+                                                const childManualCount =
+                                                    territoryVersions.filter(
+                                                        (v) =>
+                                                            v.is_manual &&
+                                                            v.parent_version_id ===
+                                                            fileVer.id
+                                                    ).length;
+                                                // 1 (сама файловая версия) + её ручные копии
+                                                return {
+                                                    fileVer,
+                                                    used: 1 + childManualCount,
+                                                    max: maxVersionsPerFileSlot,
+                                                };
+                                            }
+                                        );
+
+                                        const pastelAccent = getTerritoryPastelAccent(
+                                            draftItem.id
+                                        );
+
+                                        const fullTerritory = territories.find(
+                                            (t) => t.id === draftItem.id
+                                        );
+
+                                        return (
+                                            <tr
+                                                key={draftItem.id}
+                                                className={`border-b border-[#bbb] transition-colors last:border-b-0 ${isNameDirty
+                                                    ? "bg-[#fcf8e3]"
+                                                    : "bg-[#f2f2f2] hover:bg-white"
+                                                    }`}
+                                            >
+                                                {/* Стрелки сортировки (h-5) */}
+                                                <td className="border-r border-[#ccc] p-0 text-center align-middle">
+                                                    <div className="flex flex-col">
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                idx === 0 ||
+                                                                editForm.processing
+                                                            }
+                                                            onClick={() =>
+                                                                handleMove(idx, -1)
+                                                            }
+                                                            aria-label="Переместить выше"
+                                                            className="flex h-5 w-full cursor-pointer items-center justify-center text-[#222] transition-colors hover:bg-[#e0e0e0] disabled:cursor-not-allowed disabled:opacity-30"
+                                                        >
+                                                            <ArrowUp className="h-3.5 w-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                idx ===
+                                                                editForm.data
+                                                                    .territories
+                                                                    .length -
+                                                                1 ||
+                                                                editForm.processing
+                                                            }
+                                                            onClick={() =>
+                                                                handleMove(idx, 1)
+                                                            }
+                                                            aria-label="Переместить ниже"
+                                                            className="flex h-5 w-full cursor-pointer items-center justify-center border-t border-[#ccc] text-[#222] transition-colors hover:bg-[#e0e0e0] disabled:cursor-not-allowed disabled:opacity-30"
+                                                        >
+                                                            <ArrowDown className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+
+                                                {/* Номер позиции без подписи + пастельный индикатор */}
+                                                <td
+                                                    className="border-r border-[#ccc] px-2 py-1.5 text-center"
+                                                    style={{
+                                                        borderLeft: `5px solid ${pastelAccent}`,
+                                                    }}
+                                                >
+                                                    <span className="inline-block w-11 border border-black bg-white py-0.5 text-[1rem] font-bold leading-none text-black">
+                                                        {idx + 1}
+                                                    </span>
+                                                </td>
+
+                                                {/* Название территории */}
+                                                <td className="border-r border-[#ccc] px-3 py-1.5">
+                                                    <div className="relative flex items-center border-b border-[#777] transition-colors focus-within:border-black">
+                                                        <input
+                                                            type="text"
+                                                            maxLength={50}
+                                                            disabled={
+                                                                editForm.processing
+                                                            }
+                                                            value={draftItem.name}
+                                                            onChange={(e) =>
+                                                                handleNameChange(
+                                                                    draftItem.id,
+                                                                    e.target.value
+                                                                )
+                                                            }
+                                                            onKeyDown={(e) => {
+                                                                if (
+                                                                    e.key ===
+                                                                    "Enter" &&
+                                                                    hasChanges
+                                                                ) {
+                                                                    e.preventDefault();
+                                                                    handleSaveChanges();
+                                                                } else if (
+                                                                    e.key ===
+                                                                    "Escape" &&
+                                                                    isNameDirty &&
+                                                                    original
+                                                                ) {
+                                                                    handleNameChange(
+                                                                        draftItem.id,
+                                                                        original.name
+                                                                    );
+                                                                }
+                                                            }}
+                                                            aria-label={`Название территории ${draftItem.name}`}
+                                                            className="w-full bg-transparent py-0.5 pl-1 pr-7 text-[1.02rem] font-bold text-[#111] focus:bg-white/80 focus:outline-none"
+                                                        />
+                                                        <Pencil
+                                                            aria-hidden="true"
+                                                            className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 shrink-0 text-[#444]"
+                                                        />
+                                                    </div>
+                                                    {rowErrors[draftItem.id] && (
+                                                        <p className="mt-1 text-[0.78rem] font-bold text-red-700">
+                                                            {rowErrors[draftItem.id]}
+                                                        </p>
+                                                    )}
+                                                </td>
+
+                                                {/* Два слота файловых версий: [1/3..3/3] или [не загружен] */}
+                                                <td className="border-r border-[#ccc] px-2 py-1.5 text-center">
+                                                    <div className="inline-flex w-full flex-col items-center gap-1 tabular-nums">
+                                                        {fileSlots.map(
+                                                            (slot, slotIdx) =>
+                                                                slot ? (
+                                                                    <span
+                                                                        key={
+                                                                            slot
+                                                                                .fileVer
+                                                                                .id
+                                                                        }
+                                                                        title={`Файл №${slot.fileVer.version_number} (${slot.fileVer.file_name}): ${slot.used} из ${slot.max} версий`}
+                                                                        className="inline-block w-full border border-black bg-white px-1.5 py-0.5 text-[0.76rem] font-bold leading-none text-black"
+                                                                    >
+                                                                        [{slot.used}/
+                                                                        {slot.max}]
+                                                                    </span>
+                                                                ) : (
+                                                                    <span
+                                                                        key={`empty-${slotIdx}`}
+                                                                        title={`Файловый слот #${slotIdx + 1} пуст`}
+                                                                        className="inline-block w-full border border-[#aaa] bg-[#e2e2e2] px-1.5 py-0.5 text-[0.72rem] font-bold leading-none text-[#666]"
+                                                                    >
+                                                                        [не загружен]
+                                                                    </span>
+                                                                )
+                                                        )}
+                                                    </div>
+                                                </td>
+
+                                                {/* Удалить */}
+                                                <td className="px-2.5 py-1.5 text-right">
+                                                    <button
+                                                        type="button"
+                                                        disabled={
+                                                            editForm.processing
+                                                        }
+                                                        onClick={() =>
+                                                            fullTerritory &&
+                                                            setDeleteTarget(
+                                                                fullTerritory
+                                                            )
+                                                        }
+                                                        className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 border border-black bg-white px-2.5 text-[0.82rem] font-bold text-black transition-colors hover:border-red-900 hover:bg-red-600 hover:text-white disabled:opacity-50"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                                                        <span>Удалить</span>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
             )}
-        </div>
+
+            {hasChanges && (
+                <ChangesModal
+                    handleCancel={handleCancelChanges}
+                    handleSave={handleSaveChanges}
+                    processing={editForm.processing}
+                />
+            )}
+        </>
     );
 }

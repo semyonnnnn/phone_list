@@ -1,17 +1,5 @@
 # make
 
-- make territory switch as dropdown
-
----
-
-- dynamic territories & layout configuration (3rd tab `Территории` inside `/versions`):
-  - 4. build `TerritoriesSection.tsx` as 3rd tab (`Версии` | `Загрузка` | `Территории`) in `versions/index.tsx`:
-    - a. add custom territory form (`name` label, enforcing `Territory::MAX_TERRITORIES = 5`)
-    - b. edit territory name & delete territory with destructive confirmation modal warning about cascade-deleting all its versions, departments, and phones
-    - c. reorder territories (`sort_order` up/down or drag) and sync order across `GlobalSwitch`, `UploadsSection`, `VersionsSection`, `ForkVersionModal`, directory view, and exports
-
----
-
 - trashbin functionality (`/trash`) [LAST]:
   - 1. migration: add `deleted_at` (or `is_deleted`) to `departments` and `phones` tables + apply `SoftDeletes` (or custom `whereNull('deleted_at')` scopes) on all active directory, search, export, and fork queries
   - 2. soft-delete department (`DepartmentController::destroy`):
