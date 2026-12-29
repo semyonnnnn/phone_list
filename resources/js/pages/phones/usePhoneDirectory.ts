@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 ////////////////////////////////////////////////////////////
 import { usePhoneContext } from '@/pages/phones/context/PhonesContext';
 import { PaginationLink } from '@/types';
-import { DeleteTarget, Department, DepartmentOption, PhonePageProps, PhoneForm, PhoneRecord } from '@/pages/phones/types';
-import { TerritoryItem } from '@/pages/versions/types';
+import { DeleteTarget, Department, PhonePageProps, PhoneForm, PhoneRecord } from '@/pages/phones/types';
+import { TerritoryItem, DepartmentOption } from '@/types';
 
 export function usePhoneDirectory(
     filters: PhonePageProps['filters'],

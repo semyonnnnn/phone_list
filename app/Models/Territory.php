@@ -13,6 +13,7 @@ class Territory extends Model
     protected $fillable = [
         'name',
         'sort_order',
+        'code_name',
     ];
 
     protected function casts(): array

@@ -3,18 +3,13 @@ import { router, usePage } from "@inertiajs/react";
 import { UploadIcon, FileSpreadsheet, AlertTriangle } from "lucide-react";
 ////////////////////////////////////////////////////////////////
 import { VersionItem } from "@/pages/versions/types";
+import { TerritoryItem } from "@/types";
 
 const MAX_FILE_VERSIONS_PER_TERRITORY = 2;
 
-export interface TerritoryItem {
-    id: number;
-    name: string;
-    sort_order: number;
-}
-
 interface UploadsSectionProps {
     versions: VersionItem[];
-    territories?: TerritoryItem[];
+    territories: TerritoryItem[];
     onUploaded?: () => void;
 }
 
@@ -128,7 +123,6 @@ export function UploadsSection({ versions, territories: propTerritories, onUploa
             {/* Карточки загрузки по территориям */}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {territories.map((territory) => {
-                    const label = territory.name;
                     const fileVersions = versions.filter(
                         (v) => v.territory_id === territory.id && !v.is_manual
                     );
@@ -151,7 +145,7 @@ export function UploadsSection({ versions, territories: propTerritories, onUploa
                                 <div className="flex items-center justify-between gap-2 border-b-2 border-black pb-2.5">
                                     <div className="flex items-center gap-2">
                                         <span className="border border-black bg-[#222] px-2.5 py-0.5 text-[0.95rem] font-bold text-white">
-                                            {label}
+                                            {territory.name}
                                         </span>
                                         <span
                                             className={`border px-2 py-0.5 text-[0.85rem] font-bold ${isLimitReached
@@ -238,10 +232,10 @@ export function UploadsSection({ versions, territories: propTerritories, onUploa
                                     <UploadIcon className="h-4 w-4 shrink-0" />
                                     <span>
                                         {isUploading
-                                            ? `Загрузка (${label})...`
+                                            ? `Загрузка (${territory.code_name})...`
                                             : isLimitReached
                                                 ? `Лимит файлов достигнут (${MAX_FILE_VERSIONS_PER_TERRITORY}/${MAX_FILE_VERSIONS_PER_TERRITORY})`
-                                                : `Выбрать файл и загрузить (${label})`}
+                                                : `Выбрать файл и загрузить (${territory.code_name})`}
                                     </span>
                                 </button>
                             </div>

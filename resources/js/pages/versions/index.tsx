@@ -51,6 +51,8 @@ export default function Index({
         territories?: TerritoryItem[];
     }>().props;
 
+    console.log(territories)
+
     const hasAnyVersions = !isDatabaseEmpty && versions.length > 0;
     const hasAnyTerritories = territories.length > 0;
 
@@ -123,6 +125,7 @@ export default function Index({
     const territoryStats = territories.map((territory) => ({
         id: territory.id,
         name: territory.name,
+        code_name: territory.code_name,
         totalCount: versions.filter((v) => v.territory_id === territory.id).length,
         fileCount: versions.filter((v) => v.territory_id === territory.id && !v.is_manual).length,
     }));
@@ -234,8 +237,8 @@ export default function Index({
                                             className="border border-[#666] bg-[#1e1e1e] px-2 py-0.5 text-[#e5e5e5]"
                                         >
                                             {activeSection === "upload"
-                                                ? `[${stat.name}: ${stat.fileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
-                                                : `[${stat.name}: ${stat.totalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
+                                                ? `[${stat.code_name}: ${stat.fileCount} / ${MAX_FILE_VERSIONS_PER_TERRITORY}]`
+                                                : `[${stat.code_name}: ${stat.totalCount} / ${MAX_TOTAL_VERSIONS_PER_TERRITORY}]`}
                                         </span>
                                     ))}
                                 </div>
@@ -255,6 +258,7 @@ export default function Index({
                         />
                     ) : (
                         <UploadsSection
+                            territories={territories}
                             versions={versions}
                             onUploaded={() => selectSection("versions")}
                         />

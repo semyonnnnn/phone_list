@@ -1,11 +1,6 @@
 import { PageProps } from "@/types";
 import { ActiveVersionInfo } from "@/pages/phones/types";
 
-export interface TerritoryItem {
-    id: number;
-    name: string;
-    sort_order: number;
-}
 
 export interface VersionPageProps extends PageProps { }
 

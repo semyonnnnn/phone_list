@@ -3,7 +3,8 @@ import { router, useForm, usePage } from "@inertiajs/react";
 import { ArrowUp, ArrowDown, Trash2, Pencil, Plus, MapPin } from "lucide-react";
 import { IconX, IconTrash, IconFlame } from "@tabler/icons-react";
 import { ChangesModal } from "@/components/custom/ChangesModal";
-import { TerritoryItem, VersionItem } from "@/pages/versions/types";
+import { VersionItem } from "@/pages/versions/types";
+import { TerritoryItem } from "@/types";
 
 interface TerritoriesSectionProps {
     territories: TerritoryItem[];
@@ -16,6 +17,7 @@ interface TerritoriesSectionProps {
 type TerritoryFormRow = {
     id: number;
     name: string;
+    code_name: string;
     sort_order: number;
 };
 
@@ -101,6 +103,7 @@ function TerritoryDeleteConfirmModal({
                             >
                                 <div className="text-[1.1rem] font-bold tracking-wide">
                                     Территория: {target.name}
+                                    {target.code_name ? ` [${target.code_name}]` : ""}
                                 </div>
                             </div>
                         </div>
@@ -171,6 +174,7 @@ const buildRows = (items: TerritoryItem[]): TerritoryFormRow[] =>
         .map((t, index) => ({
             id: t.id,
             name: t.name,
+            code_name: t.code_name ?? "",
             sort_order: t.sort_order ?? index + 1,
         }));
 
@@ -243,8 +247,9 @@ export function TerritoriesSection({
         territories: buildRows(territories),
     });
 
-    const createForm = useForm<{ name: string }>({
+    const createForm = useForm<{ name: string; code_name: string }>({
         name: "",
+        code_name: "",
     });
 
     useEffect(() => {
@@ -258,7 +263,8 @@ export function TerritoriesSection({
         editForm.data.territories.some(
             (row, idx) =>
                 row.id !== initialRows[idx]?.id ||
-                row.name.trim() !== initialRows[idx]?.name
+                row.name.trim() !== initialRows[idx]?.name ||
+                row.code_name.trim() !== initialRows[idx]?.code_name
         );
 
     const isAtTerritoryLimit =
@@ -275,6 +281,21 @@ export function TerritoriesSection({
             "territories",
             editForm.data.territories.map((row) =>
                 row.id === id ? { ...row, name: newName } : row
+            )
+        );
+    };
+
+    const handleCodeNameChange = (id: number, newCodeName: string) => {
+        setRowErrors((prev) => {
+            if (!prev[id]) return prev;
+            const next = { ...prev };
+            delete next[id];
+            return next;
+        });
+        editForm.setData(
+            "territories",
+            editForm.data.territories.map((row) =>
+                row.id === id ? { ...row, code_name: newCodeName } : row
             )
         );
     };
@@ -298,6 +319,8 @@ export function TerritoriesSection({
         for (const row of editForm.data.territories) {
             if (!row.name.trim()) {
                 errors[row.id] = "Название территории не может быть пустым";
+            } else if (!row.code_name.trim()) {
+                errors[row.id] = "Код территории не может быть пустым";
             }
         }
         if (Object.keys(errors).length > 0) {
@@ -325,6 +348,7 @@ export function TerritoriesSection({
         e.preventDefault();
         if (
             !createForm.data.name.trim() ||
+            !createForm.data.code_name.trim() ||
             createForm.processing ||
             isAtTerritoryLimit
         ) {
@@ -333,9 +357,15 @@ export function TerritoriesSection({
 
         createForm.post(route("territories.store"), {
             preserveScroll: true,
-            onSuccess: () => createForm.reset("name"),
+            onSuccess: () => createForm.reset("name", "code_name"),
         });
     };
+
+    const isCreateDisabled =
+        createForm.processing ||
+        isAtTerritoryLimit ||
+        !createForm.data.name.trim() ||
+        !createForm.data.code_name.trim();
 
     return (
         <>
@@ -374,17 +404,17 @@ export function TerritoriesSection({
                         {maxTerritories !== undefined
                             ? `Максимум ${maxTerritories} территорий в справочнике. `
                             : ""}
-                        Создайте новую территорию, измените название или задайте порядок отображения вкладок.
+                        Создайте новую территорию, измените название, короткий код или порядок отображения вкладок.
                     </p>
 
                     <form
                         onSubmit={handleCreateTerritory}
-                        className="mt-3 flex items-stretch gap-2"
+                        className="mt-3 flex items-start gap-2"
                     >
                         <div className="min-w-0 flex-1">
                             <input
                                 type="text"
-                                maxLength={50}
+                                maxLength={30}
                                 disabled={createForm.processing || isAtTerritoryLimit}
                                 value={createForm.data.name}
                                 onChange={(e) =>
@@ -401,16 +431,34 @@ export function TerritoriesSection({
                             )}
                         </div>
 
+                        <div className="w-28 shrink-0">
+                            <input
+                                type="text"
+                                maxLength={5}
+                                disabled={createForm.processing || isAtTerritoryLimit}
+                                value={createForm.data.code_name}
+                                onChange={(e) =>
+                                    createForm.setData(
+                                        "code_name",
+                                        e.target.value.toUpperCase()
+                                    )
+                                }
+                                placeholder="КОД"
+                                aria-label="Короткий код новой территории (до 5 символов)"
+                                title="Короткий код территории (до 5 символов)"
+                                className="h-9.5 w-full border border-[#888] bg-white px-2.5 text-center font-mono text-[0.95rem] font-bold uppercase tracking-wider text-[#111] placeholder:font-normal placeholder:text-[#777] focus:border-black focus:outline-none disabled:bg-[#e5e5e5] disabled:text-[#777]"
+                            />
+                            {createForm.errors.code_name && (
+                                <p className="mt-1 text-[0.78rem] font-bold text-red-700">
+                                    {createForm.errors.code_name}
+                                </p>
+                            )}
+                        </div>
+
                         <button
                             type="submit"
-                            disabled={
-                                createForm.processing ||
-                                isAtTerritoryLimit ||
-                                !createForm.data.name.trim()
-                            }
-                            className={`inline-flex h-9.5 shrink-0 items-center gap-1.5 border px-4 text-[0.85rem] font-bold uppercase transition-colors ${createForm.processing ||
-                                isAtTerritoryLimit ||
-                                !createForm.data.name.trim()
+                            disabled={isCreateDisabled}
+                            className={`inline-flex h-9.5 shrink-0 items-center gap-1.5 border px-4 text-[0.85rem] font-bold uppercase transition-colors ${isCreateDisabled
                                 ? "cursor-not-allowed border-[#999] bg-[#dcdcdc] text-[#666]"
                                 : "cursor-pointer border-[#9e8624] bg-[#f3d458] text-[#111] hover:bg-[#e5c23b]"
                                 }`}
@@ -420,7 +468,6 @@ export function TerritoriesSection({
                                 {createForm.processing ? "Создание..." : "Добавить"}
                             </span>
                         </button>
-
                     </form>
                 </div>
             </div>
@@ -453,6 +500,7 @@ export function TerritoriesSection({
                                     <col className="w-12" />
                                     <col className="w-18" />
                                     <col />
+                                    <col className="w-28" />
                                     <col className="w-36" />
                                     <col className="w-32" />
                                 </colgroup>
@@ -461,9 +509,10 @@ export function TerritoriesSection({
                                         const original = initialRows.find(
                                             (r) => r.id === draftItem.id
                                         );
-                                        const isNameDirty =
+                                        const isRowDirty =
                                             original !== undefined &&
-                                            draftItem.name !== original.name;
+                                            (draftItem.name !== original.name ||
+                                                draftItem.code_name !== original.code_name);
 
                                         const territoryVersions = versions.filter(
                                             (v) => v.territory_id === draftItem.id
@@ -505,10 +554,21 @@ export function TerritoriesSection({
                                             (t) => t.id === draftItem.id
                                         );
 
+                                        const backendRowError =
+                                            (editForm.errors as Record<string, string | undefined>)[
+                                            `territories.${idx}.name`
+                                            ] ??
+                                            (editForm.errors as Record<string, string | undefined>)[
+                                            `territories.${idx}.code_name`
+                                            ];
+
+                                        const displayError =
+                                            rowErrors[draftItem.id] ?? backendRowError;
+
                                         return (
                                             <tr
                                                 key={draftItem.id}
-                                                className={`border-b border-[#bbb] transition-colors last:border-b-0 ${isNameDirty
+                                                className={`border-b border-[#bbb] transition-colors last:border-b-0 ${isRowDirty
                                                     ? "bg-[#fcf8e3]"
                                                     : "bg-[#f2f2f2] hover:bg-white"
                                                     }`}
@@ -567,7 +627,7 @@ export function TerritoriesSection({
                                                     <div className="relative flex items-center border-b border-[#777] transition-colors focus-within:border-black">
                                                         <input
                                                             type="text"
-                                                            maxLength={50}
+                                                            maxLength={30}
                                                             disabled={
                                                                 editForm.processing
                                                             }
@@ -589,7 +649,7 @@ export function TerritoriesSection({
                                                                 } else if (
                                                                     e.key ===
                                                                     "Escape" &&
-                                                                    isNameDirty &&
+                                                                    isRowDirty &&
                                                                     original
                                                                 ) {
                                                                     handleNameChange(
@@ -599,18 +659,66 @@ export function TerritoriesSection({
                                                                 }
                                                             }}
                                                             aria-label={`Название территории ${draftItem.name}`}
-                                                            className="w-full bg-transparent py-0.5 pl-1 pr-7 text-[1.02rem] font-bold text-[#111] focus:bg-white/80 focus:outline-none"
+                                                            className="w-full bg-transparent py-0.5 pl-1 pr-7 text-[1.02rem] font-bold text-[#111] focus:outline-none"
                                                         />
                                                         <Pencil
                                                             aria-hidden="true"
                                                             className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 shrink-0 text-[#444]"
                                                         />
                                                     </div>
-                                                    {rowErrors[draftItem.id] && (
+                                                    {displayError && (
                                                         <p className="mt-1 text-[0.78rem] font-bold text-red-700">
-                                                            {rowErrors[draftItem.id]}
+                                                            {displayError}
                                                         </p>
                                                     )}
+                                                </td>
+
+                                                {/* Редактируемый 5-символьный код территории */}
+                                                <td className="border-r border-[#ccc] px-2.5 py-1.5">
+                                                    <div className="relative flex items-center border-b border-[#777] transition-colors focus-within:border-black">
+                                                        <input
+                                                            type="text"
+                                                            maxLength={5}
+                                                            disabled={
+                                                                editForm.processing
+                                                            }
+                                                            value={draftItem.code_name}
+                                                            onChange={(e) =>
+                                                                handleCodeNameChange(
+                                                                    draftItem.id,
+                                                                    e.target.value.toUpperCase()
+                                                                )
+                                                            }
+                                                            onKeyDown={(e) => {
+                                                                if (
+                                                                    e.key ===
+                                                                    "Enter" &&
+                                                                    hasChanges
+                                                                ) {
+                                                                    e.preventDefault();
+                                                                    handleSaveChanges();
+                                                                } else if (
+                                                                    e.key ===
+                                                                    "Escape" &&
+                                                                    isRowDirty &&
+                                                                    original
+                                                                ) {
+                                                                    handleCodeNameChange(
+                                                                        draftItem.id,
+                                                                        original.code_name
+                                                                    );
+                                                                }
+                                                            }}
+                                                            placeholder="КОД"
+                                                            aria-label={`Короткий код территории ${draftItem.name}`}
+                                                            title="Короткий код территории (до 5 символов)"
+                                                            className="w-full bg-transparent py-0.5 pl-1 pr-6 font-mono text-[0.95rem] font-bold uppercase tracking-wider text-[#111] focus:outline-none"
+                                                        />
+                                                        <Pencil
+                                                            aria-hidden="true"
+                                                            className="pointer-events-none absolute right-1 h-3.5 w-3.5 shrink-0 text-[#444]"
+                                                        />
+                                                    </div>
                                                 </td>
 
                                                 {/* Два слота файловых версий: [1/3..3/3] или [не загружен] */}

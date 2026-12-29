@@ -7,7 +7,7 @@ import { PopUp } from '@/components/custom/PopUp';
 import DepartmentDropdown from '@/pages/phones/partials/DepartmentDropdown';
 import { GlobalSwitch } from '@/pages/phones/partials/GlobalSwitch';
 import { usePhoneDirectory } from '@/pages/phones/usePhoneDirectory';
-import { DepartmentOption, PhonePageProps, ActiveVersionInfo } from '@/pages/phones/types';
+import { PhonePageProps, ActiveVersionInfo } from '@/pages/phones/types';
 import { Pagination } from '@/components/Pagination';
 import { PhoneProvider } from '@/pages/phones/context/PhonesContext';
 import { AddDepartmentModal } from '@/pages/phones/partials/AddDepartmentModal';
@@ -17,7 +17,7 @@ import { ForkVersionModal } from '@/pages/phones/partials/ForkVersionModal';
 import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
 import { VersionsRedirectButton } from '@/components/custom/VersionsRedirectButton';
-import { TerritoryItem } from '@/pages/versions/types';
+import { TerritoryItem, DepartmentOption } from '@/types';
 
 export default function Index(props: PhonePageProps) {
     const rawTerritory = props.filters?.territory;

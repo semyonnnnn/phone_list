@@ -4,6 +4,16 @@ import { TerritoryItem } from '@/types';
 import { DepartmentDropdownProps } from './types';
 import { useDepartmentDropdown } from './useDepartmentDropdown';
 
+const MAX_DEPARTMENT_LABEL_LENGTH = 70;
+
+function formatDepartmentLabel(label: string): string {
+    if (label.length <= MAX_DEPARTMENT_LABEL_LENGTH) {
+        return label;
+    }
+
+    return `${label.slice(0, MAX_DEPARTMENT_LABEL_LENGTH)}...`;
+}
+
 export default function DepartmentDropdown({
     options,
     selectedOption,
@@ -75,35 +85,63 @@ export default function DepartmentDropdown({
                 >
                     {dynamicOptions.length > 0 ? (
                         dynamicOptions.map((opt) => {
-                            const territoryLabel =
+                            const matchedTerritory =
                                 opt.value.id !== 0
-                                    ? (opt.value.territory?.name ??
-                                        territories.find((t) => t.id === opt.value.territory_id)?.name ??
+                                    ? territories.find((t) => t.id === opt.value.territory_id)
+                                    : undefined;
+
+                            const territoryCode =
+                                opt.value.id !== 0
+                                    ? (opt.value.territory?.code_name ??
+                                        matchedTerritory?.code_name ??
+                                        opt.value.territory?.name ??
+                                        matchedTerritory?.name ??
                                         '')
                                     : '';
 
-                            const territoryIndex = territoryLabel
-                                ? territories.findIndex(
-                                    (t) => t.name.toLowerCase() === territoryLabel.toLowerCase()
-                                )
-                                : -1;
+                            const territoryFullName =
+                                opt.value.id !== 0
+                                    ? (opt.value.territory?.name ??
+                                        matchedTerritory?.name ??
+                                        territoryCode)
+                                    : '';
+
+                            const territoryIndex =
+                                opt.value.id !== 0
+                                    ? territories.findIndex(
+                                        (t) =>
+                                            t.id === opt.value.territory_id ||
+                                            (territoryCode !== '' &&
+                                                (t.code_name?.toLowerCase() ===
+                                                    territoryCode.toLowerCase() ||
+                                                    t.name.toLowerCase() ===
+                                                    territoryCode.toLowerCase()))
+                                    )
+                                    : -1;
                             const isAlternateTerritory = territoryIndex > 0 && territoryIndex % 2 === 1;
+
+                            const displayLabel = formatDepartmentLabel(opt.label);
+                            const isTruncated = opt.label.length > MAX_DEPARTMENT_LABEL_LENGTH;
 
                             return (
                                 <div
                                     key={opt.value.id || 'all'}
                                     onClick={() => handleOptionClick(opt)}
+                                    title={isTruncated ? opt.label : undefined}
                                     className={`flex justify-between items-center gap-4 p-2.5 text-[1.15rem] cursor-pointer border-b border-[#333] last:border-b-0 text-[#f5f5f5] hover:bg-[#667] hover:text-white transition-colors ${isAlternateTerritory ? 'bg-[#25232b]' : 'bg-[#1c1c1c]'
                                         }`}
                                 >
                                     <span className="min-w-0 truncate">
-                                        {opt.label}
+                                        {displayLabel}
                                     </span>
 
-                                    {opt.value.id !== 0 && territoryLabel && (
-                                        <span className={`shrink-0 text-sm uppercase ${isAlternateTerritory ? 'text-[#c4b5fd]' : 'text-[#aaa]'
-                                            }`}>
-                                            {territoryLabel}
+                                    {opt.value.id !== 0 && territoryCode && (
+                                        <span
+                                            title={territoryFullName || undefined}
+                                            className={`shrink-0 text-sm uppercase ${isAlternateTerritory ? 'text-[#c4b5fd]' : 'text-[#aaa]'
+                                                }`}
+                                        >
+                                            {territoryCode}
                                         </span>
                                     )}
                                 </div>

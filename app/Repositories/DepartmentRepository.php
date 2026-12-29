@@ -46,7 +46,7 @@ class DepartmentRepository
             ->orderByRaw('name = ? DESC', [Department::getFirst()])
             ->orderBy('name')
             ->orderBy('id')
-            ->with('territory:id,name,sort_order')
+            ->with('territory:id,name,code_name,sort_order')
             ->get(['id', 'name', 'territory_id'])
             ->toArray();
     }

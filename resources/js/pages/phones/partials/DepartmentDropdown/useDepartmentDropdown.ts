@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { DepartmentOption } from '../../types';
+import { DepartmentOption } from '@/types';
 import { usePhoneContext } from '@/pages/phones/context/PhonesContext';
 
 export function useDepartmentDropdown(
@@ -10,7 +10,7 @@ export function useDepartmentDropdown(
     const [searchQuery, setSearchQuery] = useState('');
     const [dynamicOptions, setDynamicOptions] = useState<DepartmentOption[]>(options);
     const { setGlobalTerritoryValue } = usePhoneContext();
-    
+
     const dropdownRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 

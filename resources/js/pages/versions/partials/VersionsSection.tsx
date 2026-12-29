@@ -16,7 +16,8 @@ import {
 import { ChangesModal } from "@/components/custom/ChangesModal";
 import { ForkVersionModal } from "@/pages/phones/partials/ForkVersionModal";
 import { ActiveVersionInfo } from "@/pages/phones/types";
-import { TerritoryItem, VersionItem } from "@/pages/versions/types";
+import { VersionItem } from "@/pages/versions/types";
+import { TerritoryItem } from "@/types";
 
 type VersionCommentsForm = {
     comments: Record<number, string>;

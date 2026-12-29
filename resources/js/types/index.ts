@@ -43,8 +43,10 @@ export interface SharedData {
 export interface TerritoryItem {
     id: number;
     name: string;
+    code_name: string;
     sort_order: number;
 }
+
 
 export type TerritoryFilterValue = number | 'all';
 
@@ -97,3 +99,15 @@ export interface PageProps {
 export interface HeaderButtonProps {
     className?: string;
 }
+
+export interface DepartmentOption {
+    label: string;
+    value: DepartmentValue;
+}
+
+export type DepartmentValue = {
+    id: number;
+    name: string;
+    territory_id: number;
+    territory?: TerritoryItem;
+};

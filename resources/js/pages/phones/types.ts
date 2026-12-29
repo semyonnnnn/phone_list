@@ -1,6 +1,6 @@
 import { PageProps } from '@/types';
 import { DepartmentGroup } from './partials/DepCard/types';
-import { DepartmentValue } from './partials/DepartmentDropdown/types';
+import { DepartmentValue } from '@/types';
 
 export interface ActiveVersionInfo {
     id: number;
@@ -29,10 +29,6 @@ export interface Department {
     phones: PhoneRecord[];
 }
 
-export interface DepartmentOption {
-    label: string;
-    value: DepartmentValue;
-}
 
 export interface ManualCopyItem {
     id: number;

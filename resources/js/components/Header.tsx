@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Link, router } from '@inertiajs/react';
 import DepartmentDropdown from '../pages/phones/partials/DepartmentDropdown';
-import { DepartmentValue } from '@/pages/phones/partials/DepartmentDropdown/types';
+import { DepartmentValue } from '@/types';
 
 interface DepartmentOption {
     label: string;
