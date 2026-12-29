@@ -314,7 +314,7 @@ function VersionRow({
             <td className="border-r border-[#ccc] px-2 py-2 text-center">
                 <div className="inline-flex w-16 flex-col items-center gap-1">
                     <span className="inline-block w-full border border-black bg-white py-0.5 text-[1.1rem] font-bold text-black">
-                        {item.version_number}
+                        {item.id}
                     </span>
                     <span
                         className={`inline-block w-full border py-0.5 text-[0.72rem] font-bold uppercase ${item.is_manual

@@ -51,8 +51,6 @@ export default function Index({
         territories?: TerritoryItem[];
     }>().props;
 
-    console.log(territories)
-
     const hasAnyVersions = !isDatabaseEmpty && versions.length > 0;
     const hasAnyTerritories = territories.length > 0;
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { router } from '@inertiajs/react';
 import {
     IconX,
@@ -10,9 +11,14 @@ import {
 ////////////////////////////////////////////////////
 import { PhoneRecordDetails, DeleteConfirmModalProps } from '@/pages/phones/types';
 
+type ExtendedDeleteConfirmModalProps = DeleteConfirmModalProps & {
+    isSoft?: boolean;
+};
 
 export function PhoneRecordDeleteDetails({
-    person, phone, extension,
+    person,
+    phone,
+    extension,
 }: PhoneRecordDetails) {
     return (
         <div className="mt-4 border-2 border-black bg-white p-3.5 text-[0.9rem] text-[#111]">
@@ -53,10 +59,11 @@ export function PhoneRecordDeleteDetails({
 export function DeleteConfirmModal({
     target,
     onClose,
-}: DeleteConfirmModalProps) {
+    isSoft = false,
+}: ExtendedDeleteConfirmModalProps) {
     const [processing, setProcessing] = useState(false);
 
-    if (!target) {
+    if (!target || typeof document === 'undefined') {
         return null;
     }
 
@@ -73,9 +80,9 @@ export function DeleteConfirmModal({
         });
     };
 
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 font-mono"
+            className="fixed inset-0 z-100 flex items-center justify-center bg-black/80 p-4 font-mono"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
@@ -87,7 +94,10 @@ export function DeleteConfirmModal({
             >
                 {/* Decorative corner brackets */}
                 <div className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 h-[30px] w-[30px] border-4 border-b-0 border-l-0 border-white" />
-                <div className="pointer-events-none absolute -bottom-2.5 -left-2.5 z-20 h-[30px] w-[30px] border-4 border-t-0 border-r-0 border-red-500 shadow-[-6px_6px_0px_rgba(0,0,0,0.4)]" />
+                <div
+                    className={`pointer-events-none absolute -bottom-2.5 -left-2.5 z-20 h-[30px] w-[30px] border-4 border-t-0 border-r-0 shadow-[-6px_6px_0px_rgba(0,0,0,0.4)] ${isSoft ? 'border-[#f3d458]' : 'border-red-500'
+                        }`}
+                />
 
                 {/* Main modal box */}
                 <div
@@ -139,13 +149,24 @@ export function DeleteConfirmModal({
                                 <IconFlame
                                     size={20}
                                     stroke={2.5}
-                                    className="shrink-0 text-red-600"
+                                    className={`shrink-0 ${isSoft ? 'text-[#9e8624]' : 'text-red-600'
+                                        }`}
                                     aria-hidden="true"
                                 />
-                                <span className="text-red-600">
-                                    Критическое действие:
+                                <span
+                                    className={
+                                        isSoft ? 'text-[#9e8624]' : 'text-red-600'
+                                    }
+                                >
+                                    {isSoft
+                                        ? 'Перемещение в корзину:'
+                                        : 'Критическое действие:'}
                                 </span>
-                                <span>{isDepartmentDeletion ? 'удаление отдела' : 'удаление записи'}</span>
+                                <span>
+                                    {isDepartmentDeletion
+                                        ? 'удаление отдела'
+                                        : 'удаление записи'}
+                                </span>
                             </div>
                             <div className="mt-3 space-y-1.5">
                                 <p className="text-[1.05rem] leading-snug font-bold text-[#111]">
@@ -153,7 +174,6 @@ export function DeleteConfirmModal({
                                 </p>
                             </div>
                         </div>
-
 
                         {!isDepartmentDeletion && target.phoneDetails !== undefined && (
                             <PhoneRecordDeleteDetails
@@ -178,7 +198,10 @@ export function DeleteConfirmModal({
                                 type="button"
                                 onClick={handleConfirmDelete}
                                 disabled={processing}
-                                className="inline-flex cursor-pointer items-center gap-2 border border-red-900 bg-red-600 px-5 py-2 text-[0.95rem] font-bold text-white transition-colors hover:bg-red-700 active:bg-red-800 disabled:opacity-50"
+                                className={`inline-flex cursor-pointer items-center gap-2 border px-5 py-2 text-[0.95rem] font-bold transition-colors disabled:opacity-50 ${isSoft
+                                    ? 'border-[#9e8624] bg-[#f3d458] text-[#111] hover:bg-[#e5c23b] active:bg-[#d6b32f]'
+                                    : 'border-red-900 bg-red-600 text-white hover:bg-red-700 active:bg-red-800'
+                                    }`}
                             >
                                 <IconTrash
                                     size={16}
@@ -187,14 +210,17 @@ export function DeleteConfirmModal({
                                 />
                                 {processing
                                     ? 'Удаление...'
-                                    : isDepartmentDeletion
-                                        ? 'Удалить отдел'
-                                        : 'Удалить запись'}
+                                    : isSoft
+                                        ? 'В корзину'
+                                        : isDepartmentDeletion
+                                            ? 'Удалить отдел'
+                                            : 'Удалить запись'}
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

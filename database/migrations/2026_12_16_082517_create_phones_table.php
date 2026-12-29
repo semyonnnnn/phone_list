@@ -23,6 +23,7 @@ return new class extends Migration
             $table->boolean('isMiniBoss')->default(false);
             $table->foreignId('department_id')->constrained()->cascadeOnDelete();
             $table->foreignId('version_id')->constrained()->cascadeOnDelete();
+            $table->boolean('is_deleted')->default(false);
             $table->timestamps();
 
             // Only keep the new unique index—no dropUnique() needed when creating a brand-new table!

@@ -14,6 +14,7 @@ return new class extends Migration
             $table->string('name')->collation('utf8mb4_unicode_ci');
             $table->foreignId('territory_id')->constrained()->cascadeOnDelete();
             $table->foreignId('version_id')->constrained()->cascadeOnDelete();
+            $table->boolean('is_deleted')->default(false);
 
             $table->timestamps();
 

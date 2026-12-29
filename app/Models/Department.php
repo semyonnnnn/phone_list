@@ -21,8 +21,17 @@ class Department extends Model
         'name',
         'file_id',
         'territory_id',
-        'version_id'
+        'version_id',
+        'is_deleted',
     ];
+
+
+    protected function casts(): array
+    {
+        return [
+            'is_deleted' => 'boolean',
+        ];
+    }
 
     public function phones(): HasMany
     {

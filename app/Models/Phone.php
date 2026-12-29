@@ -22,6 +22,7 @@ class Phone extends Model
         'isMiniBoss',
         'department_id',
         'version_id',
+        'is_deleted',
     ];
 
     protected function casts(): array
@@ -29,6 +30,7 @@ class Phone extends Model
         return [
             'isBoss' => 'boolean',
             'isMiniBoss' => 'boolean',
+            'is_deleted' => 'boolean',
         ];
     }
 

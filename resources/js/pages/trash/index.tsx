@@ -1,5 +1,9 @@
-export const Trash = () => {
+import AppLayout from "@/layouts/app-layout";
+
+export default function Index() {
     return (
-        <div>trash page</div>
+        <AppLayout>
+            trash
+        </AppLayout>
     );
 }

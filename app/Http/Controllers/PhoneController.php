@@ -110,13 +110,20 @@ class PhoneController extends Controller
         $versionId = $phoneRecord->version_id;
 
         DB::transaction(function () use ($phoneRecord, $versionId) {
-            $phoneRecord->delete();
+            $phoneRecord->update([
+                'is_deleted' => true,
+            ]);
 
             Version::where('id', $versionId)->update([
                 'last_update' => now(),
             ]);
         });
 
-        return back()->with('success', "Запись '$phoneRecord->person [тлф $phoneRecord->phone доб $phoneRecord->extension]' удалена");
+        $extPart = $phoneRecord->extension ? " доб {$phoneRecord->extension}" : '';
+
+        return back()->with(
+            'success',
+            "Запись '{$phoneRecord->person} [тлф {$phoneRecord->phone}{$extPart}]' перемещена в корзину"
+        );
     }
 }

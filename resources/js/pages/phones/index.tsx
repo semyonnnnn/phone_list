@@ -12,7 +12,7 @@ import { Pagination } from '@/components/Pagination';
 import { PhoneProvider } from '@/pages/phones/context/PhonesContext';
 import { AddDepartmentModal } from '@/pages/phones/partials/AddDepartmentModal';
 import { AddPersonModal } from '@/pages/phones/partials/AddPersonModal';
-import { DeleteConfirmModal } from '@/pages/phones/partials/DeleteConfirmModal';
+import { DeleteConfirmModal } from '@/components/custom/DeleteConfirmModal';
 import { ForkVersionModal } from '@/pages/phones/partials/ForkVersionModal';
 import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
@@ -180,6 +180,7 @@ function PhonesContent({
                 isOpen={personModal.isOpen}
             />
             <DeleteConfirmModal
+                isSoft={true}
                 target={deleteTarget}
                 onClose={() => setDeleteTarget(null)}
             />
