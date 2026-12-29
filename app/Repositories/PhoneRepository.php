@@ -54,7 +54,11 @@ class PhoneRepository
 
     public function count(): int
     {
-        return Phone::count();
+        return Phone::query()
+            ->join('departments', 'departments.id', '=', 'phones.department_id')
+            ->where('phones.is_deleted', false)
+            ->where('departments.is_deleted', false)
+            ->count();
     }
 
     public function paginate(?string $search, ?string $department, ?string $territory, array $activeVersionIds, int $perPage): LengthAwarePaginator
@@ -63,9 +67,13 @@ class PhoneRepository
         $joinMethod = $isAuthenticated ? 'leftJoin' : 'join';
 
         $query = Department::query()
-            ->{$joinMethod}('phones', 'phones.department_id', '=', 'departments.id')
+            ->{$joinMethod}('phones', function ($join) {
+                $join->on('phones.department_id', '=', 'departments.id')
+                    ->where('phones.is_deleted', false);
+            })
             ->leftJoin('territories', 'territories.id', '=', 'departments.territory_id')
             ->whereIn('departments.version_id', $activeVersionIds)
+            ->where('departments.is_deleted', false)
             ->select(
                 'phones.*',
                 'departments.id as department_id',

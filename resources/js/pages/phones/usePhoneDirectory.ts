@@ -1,5 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 ////////////////////////////////////////////////////////////
 import { usePhoneContext } from '@/pages/phones/context/PhonesContext';
 import { PaginationLink } from '@/types';
@@ -29,7 +29,6 @@ export function usePhoneDirectory(
 
     const [originalDeps, setOriginalDeps] = useState(departments);
     const [selectedOption, setSelectedOption] = useState(filters?.department ?? 'Все отделы');
-    const [searchQuery, setSearchQuery] = useState(filters?.search || '');
     const [personModal, setPersonModal] = useState<{ isOpen: boolean; department: Department | null }>({
         isOpen: false,
         department: null,
@@ -124,35 +123,52 @@ export function usePhoneDirectory(
         setData('departments', updatedDeps);
     };
 
+    const visitDirectory = useCallback(
+        (overrideSearch?: string) => {
+            const nextSearch = (overrideSearch !== undefined ? overrideSearch : (filters?.search ?? '')).trim();
+            router.get(
+                route('phones.index'),
+                {
+                    search: nextSearch,
+                    department: selectedOption === 'Все отделы' ? '' : selectedOption,
+                    territory: globalTerritoryValue,
+                },
+                {
+                    only: ['departments', 'pagination', 'filters'],
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
+            );
+        },
+        [filters?.search, selectedOption, globalTerritoryValue],
+    );
+
+    const executeSearch = useCallback(
+        (query: string) => {
+            visitDirectory(query);
+        },
+        [visitDirectory],
+    );
+
+    const handleClearSearch = useCallback(() => {
+        if ((filters?.search ?? '') !== '') {
+            visitDirectory('');
+        }
+    }, [filters?.search, visitDirectory]);
+
     useEffect(() => {
-        const timer = setTimeout(() => {
-            const currentSearch = filters?.search ?? '';
-            const currentDep = filters?.department ?? 'Все отделы';
-            const rawTerritory = filters?.territory;
-            const currentTerritory: number | 'all' =
-                rawTerritory === undefined || rawTerritory === null || rawTerritory === 'all'
-                    ? 'all'
-                    : Number(rawTerritory);
+        const currentDep = filters?.department ?? 'Все отделы';
+        const rawTerritory = filters?.territory;
+        const currentTerritory: number | 'all' =
+            rawTerritory === undefined || rawTerritory === null || rawTerritory === 'all'
+                ? 'all'
+                : Number(rawTerritory);
 
-            if (searchQuery !== currentSearch || selectedOption !== currentDep || globalTerritoryValue !== currentTerritory) {
-                router.get(
-                    route('phones.index'),
-                    {
-                        search: searchQuery,
-                        department: selectedOption === 'Все отделы' ? '' : selectedOption,
-                        territory: globalTerritoryValue,
-                    },
-                    {
-                        preserveState: true,
-                        preserveScroll: true,
-                        replace: true,
-                    },
-                );
-            }
-        }, 350);
-
-        return () => clearTimeout(timer);
-    }, [searchQuery, selectedOption, globalTerritoryValue]);
+        if (selectedOption !== currentDep || globalTerritoryValue !== currentTerritory) {
+            visitDirectory(filters?.search ?? '');
+        }
+    }, [selectedOption, globalTerritoryValue]);
 
     useEffect(() => {
         closePicker();
@@ -271,16 +287,19 @@ export function usePhoneDirectory(
         });
     };
 
-    const dropdownOptions: DepartmentOption[] = [
-        {
-            label: 'Все отделы',
-            value: { id: 0, name: '', territory_id: defaultTerritoryId },
-        },
-        ...(allGroups || []).map((group) => ({
-            label: group.name,
-            value: group,
-        })),
-    ];
+    const dropdownOptions: DepartmentOption[] = useMemo(
+        () => [
+            {
+                label: 'Все отделы',
+                value: { id: 0, name: '', territory_id: defaultTerritoryId },
+            },
+            ...(allGroups || []).map((group) => ({
+                label: group.name,
+                value: group,
+            })),
+        ],
+        [allGroups, defaultTerritoryId],
+    );
 
     const handleGroupNameChange = (depIndex: number, newGroupName: string) => {
         const updatedDeps = [...data.departments];
@@ -343,10 +362,10 @@ export function usePhoneDirectory(
 
     return {
         data,
-        searchQuery,
-        setSearchQuery,
         selectedOption,
         setSelectedOption,
+        executeSearch,
+        handleClearSearch,
         fileInputRef,
         showSuccess,
         setShowSuccess,

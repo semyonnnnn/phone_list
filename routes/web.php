@@ -48,4 +48,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/territories', [TerritoriesController::class, 'update'])->name('territories.update');
 
     Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
+    Route::post('/trash/phones/{id}/restore', [TrashController::class, 'restorePhone'])->name('trash.phones.restore');
+    Route::post('/trash/departments/{id}/restore', [TrashController::class, 'restoreDepartment'])->name('trash.departments.restore');
+    Route::delete('/trash/phones/{id}', [TrashController::class, 'destroyPhone'])->name('trash.phones.destroy');
+    Route::delete('/trash/departments/{id}', [TrashController::class, 'destroyDepartment'])->name('trash.departments.destroy');
+    Route::delete('/trash/empty', [TrashController::class, 'empty'])->name('trash.empty');
 });

@@ -1,18 +1,7 @@
-import { ReactNode } from "react";
 import { Link } from "@inertiajs/react";
-import { PaginationLink } from "@/types";
 import { GlobalSwitch } from "@/pages/phones/partials/GlobalSwitch";
+import { PaginationProps } from "@/types";
 
-interface PaginationProps {
-    pagination: {
-        current_page: number;
-        last_page: number;
-        links: PaginationLink[];
-        total: number;
-    } | undefined;
-    leftExtra?: ReactNode;
-    showTerritorySwitch?: boolean;
-}
 
 const translatePaginationLabel = (label: string) => {
     if (label.includes('Previous') || label.includes('&laquo;')) {

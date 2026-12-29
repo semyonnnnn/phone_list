@@ -30,7 +30,7 @@ class PhoneService
     public function index(mixed $search, mixed $department, string $territory): array
     {
         $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
-        $paginated = $this->phoneRepository->paginate($search, $department, $territory, $activeVersionIds, 15);
+        $paginated = $this->phoneRepository->paginate($search, $department, $territory, $activeVersionIds, 12);
 
         // The rows arrive already ordered, and groupBy keeps first-appearance order,
         // so the departments come out in the right order without sorting again.

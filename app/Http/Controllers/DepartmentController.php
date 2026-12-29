@@ -24,10 +24,24 @@ class DepartmentController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($data, $activeVersion) {
+        $name = trim($data['name']);
+
+        $existingTrashed = Department::where('version_id', $activeVersion->id)
+            ->where('territory_id', $data['territory_id'])
+            ->where('name', $name)
+            ->where('is_deleted', true)
+            ->exists();
+
+        if ($existingTrashed) {
+            return back()->withErrors([
+                'name' => 'Отдел с таким названием находится в корзине. Восстановите его или удалите окончательно.',
+            ]);
+        }
+
+        DB::transaction(function () use ($name, $data, $activeVersion) {
             Department::create([
                 'version_id'   => $activeVersion->id,
-                'name'         => trim($data['name']),
+                'name'         => $name,
                 'territory_id' => $data['territory_id'],
             ]);
 
@@ -46,13 +60,19 @@ class DepartmentController extends Controller
         $versionId = $department->version_id;
 
         DB::transaction(function () use ($department, $versionId) {
-            $department->delete();
+            $department->update([
+                'is_deleted' => true,
+            ]);
+
+            $department->phones()->update([
+                'is_deleted' => true,
+            ]);
 
             Version::where('id', $versionId)->update([
                 'last_update' => now(),
             ]);
         });
 
-        return back()->with('success', 'Отдел удалён');
+        return back()->with('success', "Отдел «{$department->name}» перемещён в корзину.");
     }
 }

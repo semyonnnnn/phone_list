@@ -36,6 +36,7 @@ class DepartmentRepository
     public function namesOrdered(): array
     {
         return Department::query()
+            ->where('departments.is_deleted', false)
             ->whereRelation('version', 'is_active', true)
             ->orderBy(
                 Territory::select('sort_order')

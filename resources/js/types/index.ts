@@ -1,5 +1,6 @@
 import { DepartmentGroup, PhoneRecord } from '@/pages/phones/partials/DepCard/types';
 import { LucideIcon } from 'lucide-react';
+import { ReactNode } from "react";
 
 export interface User {
     id: number;
@@ -111,3 +112,16 @@ export type DepartmentValue = {
     territory_id: number;
     territory?: TerritoryItem;
 };
+
+export interface Pagination {
+    current_page: number;
+    last_page: number;
+    links: PaginationLink[];
+    total: number;
+}
+
+export interface PaginationProps {
+    pagination: Pagination | undefined;
+    leftExtra?: ReactNode;
+    showTerritorySwitch?: boolean;
+}

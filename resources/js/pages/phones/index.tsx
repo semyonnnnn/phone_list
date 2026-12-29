@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 /////////////////////////////////////////////////
 import AppLayout from '@/layouts/app-layout';
@@ -18,6 +18,7 @@ import { ChangesModal } from '@/components/custom/ChangesModal';
 import { EmptyDbPlaceholder } from '@/components/custom/EmptyDbPlaceholder';
 import { VersionsRedirectButton } from '@/components/custom/VersionsRedirectButton';
 import { TerritoryItem, DepartmentOption } from '@/types';
+import { SearchBox } from '@/components/custom/SearchBox';
 
 export default function Index(props: PhonePageProps) {
     const rawTerritory = props.filters?.territory;
@@ -57,10 +58,10 @@ function PhonesContent({
 
     const {
         data,
-        searchQuery,
-        setSearchQuery,
         selectedOption,
         setSelectedOption,
+        executeSearch,
+        handleClearSearch,
         fileInputRef,
         showSuccess,
         setShowSuccess,
@@ -81,6 +82,7 @@ function PhonesContent({
         departmentNameWidth,
         columnWidths,
         isDatabaseEmpty,
+        isSearchActive,
         onAddDepartmentClick,
         isAddDepModalOpen,
         setIsAddDepModalOpen,
@@ -117,7 +119,7 @@ function PhonesContent({
             : Boolean(activeVersions?.[currentTerritory]?.is_manual));
 
     const hasActiveSearchOrGroup =
-        searchQuery.trim() !== '' || (selectedOption !== '' && selectedOption !== 'Все отделы');
+        isSearchActive || (selectedOption !== '' && selectedOption !== 'Все отделы');
 
     const isCurrentTerritoryEmpty =
         isDatabaseEmpty ||
@@ -137,27 +139,11 @@ function PhonesContent({
                 }}
             />
 
-            <div className="relative w-75 bg-[#f5f5f5] border border-black">
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="text-[0.95rem] h-7 px-2 pr-7 w-full outline-none bg-transparent text-[#111] placeholder-[#666]"
-                    style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                    placeholder="Поиск по ФИО / телефону..."
-                />
-
-                {searchQuery && (
-                    <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 border border-[#555] bg-white text-[#222] flex items-center justify-center text-[0.85rem] leading-none cursor-pointer hover:bg-[#222] hover:text-white transition-colors"
-                        aria-label="Очистить поиск"
-                    >
-                        ×
-                    </button>
-                )}
-            </div>
+            <SearchBox
+                initialValue={filters?.search ?? ''}
+                onSearch={executeSearch}
+                onClear={handleClearSearch}
+            />
         </div>
     );
 
