@@ -72,7 +72,7 @@ export const SearchBox = ({
                 }}
                 className="h-7 w-full bg-transparent px-2 pr-7 text-[0.95rem] text-[#111] placeholder-[#666] outline-none"
                 style={{ fontFamily: '"Courier New", Courier, monospace' }}
-                placeholder="Поиск по ФИО / телефону..."
+                placeholder="Поиск [ФИО | ТЛФ | ОТД]"
             />
 
             {localQuery && (

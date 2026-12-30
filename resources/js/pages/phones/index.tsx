@@ -260,7 +260,7 @@ function PhonesContent({
                     </div>
 
                     <div className="mt-8">
-                        <Pagination pagination={pagination} showTerritorySwitch={false} />
+                        <Pagination pagination={pagination} />
                     </div>
                 </>
             )}

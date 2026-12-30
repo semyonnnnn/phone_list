@@ -21,7 +21,6 @@ class TrashController extends Controller
         $territory = $request->input('territory');
         $search = trim((string) $request->input('search', ''));
         $perPage = 12;
-        $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
 
         $latestDeletedPhoneSub = Phone::query()
             ->select('department_id', DB::raw('MAX(updated_at) as latest_phone_deleted_at'))
@@ -37,7 +36,7 @@ class TrashController extends Controller
                 $join->on('latest_deleted_phones.department_id', '=', 'departments.id');
             })
             ->leftJoin('territories', 'territories.id', '=', 'departments.territory_id')
-            ->whereIn('departments.version_id', $activeVersionIds)
+            ->leftJoin('versions', 'versions.id', '=', 'departments.version_id')
             ->where(function ($q) {
                 $q->where('departments.is_deleted', true)
                     ->orWhereNotNull('phones.id');
@@ -58,10 +57,15 @@ class TrashController extends Controller
                 'departments.id as department_id',
                 'departments.name as department_name',
                 'departments.territory_id as territory_id',
+                'departments.version_id as version_id',
                 'departments.is_deleted as department_is_deleted',
                 'departments.updated_at as department_updated_at',
                 'territories.name as territory_name',
-                'territories.code_name as territory_code'
+                'territories.code_name as territory_code',
+                'versions.version_number as version_number',
+                'versions.file_name as version_file_name',
+                'versions.comment as version_comment',
+                'versions.is_active as version_is_active'
             )
             ->orderByRaw(
                 'CASE WHEN latest_deleted_phones.latest_phone_deleted_at IS NOT NULL AND latest_deleted_phones.latest_phone_deleted_at > departments.updated_at THEN latest_deleted_phones.latest_phone_deleted_at ELSE departments.updated_at END DESC'
@@ -84,7 +88,9 @@ class TrashController extends Controller
                     ->orWhere('phones.position', 'like', $like)
                     ->orWhere('phones.comment', 'like', $like)
                     ->orWhere('phones.ip', 'like', $like)
-                    ->orWhere('departments.name', 'like', $like);
+                    ->orWhere('departments.name', 'like', $like)
+                    ->orWhere('versions.file_name', 'like', $like)
+                    ->orWhere('versions.comment', 'like', $like);
             });
         }
 
@@ -97,12 +103,17 @@ class TrashController extends Controller
             if (! isset($grouped[$depId])) {
                 $grouped[$depId] = [
                     'group' => [
-                        'id'             => $depId,
-                        'name'           => $row->department_name,
-                        'territory_id'   => (int) $row->territory_id,
-                        'territory_name' => $row->territory_name,
-                        'territory_code' => $row->territory_code,
-                        'is_deleted'     => (bool) $row->department_is_deleted,
+                        'id'                => $depId,
+                        'name'              => $row->department_name ?? '',
+                        'territory_id'      => (int) $row->territory_id,
+                        'territory_name'    => $row->territory_name ?? '',
+                        'territory_code'    => $row->territory_code ?? '',
+                        'is_deleted'        => (bool) $row->department_is_deleted,
+                        'version_id'        => (int) $row->version_id,
+                        'version_number'    => $row->version_number !== null ? (int) $row->version_number : null,
+                        'version_file_name' => $row->version_file_name ?? '',
+                        'version_comment'   => $row->version_comment ?? '',
+                        'version_is_active' => (bool) $row->version_is_active,
                     ],
                     'phones' => [],
                 ];
@@ -111,13 +122,13 @@ class TrashController extends Controller
             if ($row->phone_id !== null) {
                 $grouped[$depId]['phones'][] = [
                     'id'         => (int) $row->phone_id,
-                    'person'     => $row->person,
-                    'phone'      => $row->phone,
-                    'extension'  => $row->extension,
-                    'cabinet'    => $row->cabinet,
-                    'position'   => $row->position,
-                    'comment'    => $row->comment,
-                    'ip'         => $row->ip,
+                    'person'     => $row->person ?? '',
+                    'phone'      => $row->phone ?? '',
+                    'extension'  => $row->extension ?? '',
+                    'cabinet'    => $row->cabinet ?? '',
+                    'position'   => $row->position ?? '',
+                    'comment'    => $row->comment ?? '',
+                    'ip'         => $row->ip ?? '',
                     'isBoss'     => (bool) $row->isBoss,
                     'isMiniBoss' => (bool) $row->isMiniBoss,
                     'is_deleted' => (bool) $row->phone_is_deleted,
@@ -125,13 +136,8 @@ class TrashController extends Controller
             }
         }
 
-        $totalDeletedDepartments = Department::whereIn('version_id', $activeVersionIds)
-            ->where('is_deleted', true)
-            ->count();
-
-        $totalDeletedPhones = Phone::whereIn('version_id', $activeVersionIds)
-            ->where('is_deleted', true)
-            ->count();
+        $totalDeletedDepartments = Department::where('is_deleted', true)->count();
+        $totalDeletedPhones = Phone::where('is_deleted', true)->count();
 
         return Inertia::render('trash/index', [
             'auth' => [
@@ -254,20 +260,23 @@ class TrashController extends Controller
 
     public function empty(): RedirectResponse
     {
-        $activeVersionIds = Version::where('is_active', true)->pluck('id')->all();
+        DB::transaction(function () {
+            $affectedVersionIds = Phone::where('is_deleted', true)
+                ->pluck('version_id')
+                ->merge(
+                    Department::where('is_deleted', true)->pluck('version_id')
+                )
+                ->unique()
+                ->all();
 
-        DB::transaction(function () use ($activeVersionIds) {
-            Phone::whereIn('version_id', $activeVersionIds)
-                ->where('is_deleted', true)
-                ->delete();
+            Phone::where('is_deleted', true)->delete();
+            Department::where('is_deleted', true)->delete();
 
-            Department::whereIn('version_id', $activeVersionIds)
-                ->where('is_deleted', true)
-                ->delete();
-
-            Version::whereIn('id', $activeVersionIds)->update([
-                'last_update' => now(),
-            ]);
+            if (! empty($affectedVersionIds)) {
+                Version::whereIn('id', $affectedVersionIds)->update([
+                    'last_update' => now(),
+                ]);
+            }
         });
 
         return back()->with('success', 'Корзина полностью очищена.');

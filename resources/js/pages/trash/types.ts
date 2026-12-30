@@ -1,29 +1,36 @@
-import { Pagination, TerritoryItem } from "@/types";
+import { TerritoryItem, Pagination } from '@/types';
 
-export interface TrashedPhoneRow {
+export interface TrashPhoneItem {
     id: number;
     person: string;
     phone: string;
-    extension: string | null;
-    cabinet: string | null;
-    position: string | null;
-    comment: string | null;
-    ip: string | null;
+    extension: string;
+    cabinet: string;
+    position: string;
+    comment: string;
+    ip: string;
     isBoss: boolean;
     isMiniBoss: boolean;
     is_deleted: boolean;
 }
 
-export interface TrashedDepartmentGroup {
-    group: {
-        id: number;
-        name: string;
-        territory_id: number;
-        territory_name: string | null;
-        territory_code: string | null;
-        is_deleted: boolean;
-    };
-    phones: TrashedPhoneRow[];
+export interface TrashDepartmentGroup {
+    id: number;
+    name: string;
+    territory_id: number;
+    territory_name: string;
+    territory_code: string;
+    is_deleted: boolean;
+    version_id: number;
+    version_number: number | null;
+    version_file_name: string;
+    version_comment: string;
+    version_is_active: boolean;
+}
+
+export interface TrashDepartmentEntry {
+    group: TrashDepartmentGroup;
+    phones: TrashPhoneItem[];
 }
 
 export interface TrashPageProps {
@@ -31,18 +38,19 @@ export interface TrashPageProps {
         user_id: number | null;
         is_authenticated: boolean;
     };
-    departments: TrashedDepartmentGroup[];
+    departments: TrashDepartmentEntry[];
     pagination: Pagination;
     counts: {
         departments: number;
         phones: number;
     };
-    filters?: {
-        territory?: string | number | null;
+    filters: {
+        territory: string | number;
+        search: string;
     };
     territories?: TerritoryItem[];
     flash?: {
-        success?: { id: string; message: string } | null;
-        error?: string | null;
+        success?: { id: string; message: string };
+        error?: { id: string; message: string };
     };
 }

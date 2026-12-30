@@ -16,10 +16,9 @@ const translatePaginationLabel = (label: string) => {
 export const Pagination = ({
     pagination,
     leftExtra,
-    showTerritorySwitch = true,
 }: PaginationProps) => {
     const hasMultiplePages = Boolean(pagination && pagination.last_page > 1);
-    const hasLeftControls = showTerritorySwitch || Boolean(leftExtra);
+    const hasLeftControls = Boolean(leftExtra);
 
     if (!hasLeftControls && !hasMultiplePages) {
         return null;
@@ -32,7 +31,6 @@ export const Pagination = ({
         >
             {hasLeftControls && (
                 <div className="flex items-center gap-3">
-                    {showTerritorySwitch && <GlobalSwitch />}
                     {leftExtra}
                 </div>
             )}

@@ -63,7 +63,7 @@ export default function Header({ isAuthenticated, options = [] }: HeaderProps) {
             <div className="relative z-10 flex items-center gap-5">
                 <input
                     type="text"
-                    className="text-[1.15rem] p-2 border-0 border-b border-[#999] w-[300px] outline-none bg-transparent focus:border-[#000]"
+                    className="text-[1.15rem] p-2 border-0 border-b border-[#999] w-75 outline-none bg-transparent focus:border-black"
                     style={{ fontFamily: '"Courier New", Courier, monospace' }}
                     placeholder="Поиск по ФИО..."
                 />

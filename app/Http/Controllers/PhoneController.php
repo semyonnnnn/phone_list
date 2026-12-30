@@ -36,7 +36,7 @@ class PhoneController extends Controller
             ],
             'activeVersions' => Version::where('is_active', true)
                 ->with([
-                    'territory:id,name,sort_order',
+                    'territory:id,name,sort_order,code_name',
                     'manualCopies:id,parent_version_id,version_number,comment',
                 ])
                 ->get(['id', 'territory_id', 'version_number', 'is_manual', 'file_name'])
@@ -55,7 +55,7 @@ class PhoneController extends Controller
                 // the hook always falls back to 'all' and never sends 'all' as a change.
                 'territory' => $territory,
             ],
-            'territories' => Territory::ordered()->get(['id', 'name', 'sort_order']),
+            'territories' => Territory::ordered()->get(['id', 'name', 'sort_order', 'code_name']),
 
         ];
 

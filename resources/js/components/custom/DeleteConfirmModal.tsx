@@ -9,7 +9,7 @@ import {
     IconUser,
 } from '@tabler/icons-react';
 ////////////////////////////////////////////////////
-import { PhoneRecordDetails, DeleteConfirmModalProps } from '@/pages/phones/types';
+import { PhoneRecordDetails, DeleteConfirmModalProps } from '@/types';
 
 type ExtendedDeleteConfirmModalProps = DeleteConfirmModalProps & {
     isSoft?: boolean;
@@ -68,6 +68,10 @@ export function DeleteConfirmModal({
     }
 
     const isDepartmentDeletion = target.phoneDetails === undefined;
+    const truncatedDepName =
+        target.departmentName.length > 100
+            ? `${target.departmentName.slice(0, 100)}...`
+            : target.departmentName;
 
     const handleConfirmDelete = () => {
         if (processing) return;
@@ -89,7 +93,7 @@ export function DeleteConfirmModal({
             aria-labelledby="delete-modal-title"
         >
             <div
-                className="relative w-full max-w-lg"
+                className="relative w-full max-w-4xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Decorative corner brackets */}
@@ -106,26 +110,27 @@ export function DeleteConfirmModal({
                 >
                     {/* Checkerboard Header */}
                     <div
-                        className="flex items-center justify-between gap-2 p-2.5"
+                        className="flex items-stretch justify-between gap-2 p-2.5"
                         style={{
                             background:
                                 'conic-gradient(#000 90deg, #667 90deg 180deg, #000 180deg 270deg, #667 270deg)',
                             backgroundSize: '0.5rem 0.5rem',
                         }}
                     >
-                        <div className="flex items-stretch">
+                        <div className="flex items-stretch min-w-0 flex-1">
                             <div
                                 id="delete-modal-title"
-                                className="border border-[#ccc] bg-[#f5f5f5] px-3.5 py-1.5 text-[#111]"
+                                title={target.departmentName}
+                                className="flex items-center border border-[#ccc] bg-[#f5f5f5] px-3.5 py-1.5 text-[#111] min-w-0 max-w-full"
                             >
-                                <div className="text-[1.05rem] font-bold tracking-wide">
-                                    {target.departmentName}
+                                <div className="text-[1.05rem] font-bold tracking-wide truncate">
+                                    {truncatedDepName}
                                 </div>
                             </div>
 
                             {/* Territory badge matching DepCard's TerritorySwitch without arrows */}
                             {target.territory && (
-                                <div className="inline-flex self-stretch items-center justify-center border border-l-0 border-[#667] bg-[#222]/50 backdrop-blur-[1.8px] px-3 text-base font-bold text-[#ddd] uppercase select-none">
+                                <div className="inline-flex shrink-0 self-stretch items-center justify-center border border-l-0 border-[#667] bg-[#222]/50 backdrop-blur-[1.8px] px-3 text-base font-bold text-[#ddd] uppercase select-none">
                                     {target.territory}
                                 </div>
                             )}

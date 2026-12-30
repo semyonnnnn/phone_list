@@ -123,5 +123,23 @@ export interface Pagination {
 export interface PaginationProps {
     pagination: Pagination | undefined;
     leftExtra?: ReactNode;
-    showTerritorySwitch?: boolean;
+}
+
+export interface PhoneRecordDetails {
+    person: string;
+    phone: string;
+    extension: string;
+}
+
+export type DeleteTarget = {
+    route: string;
+    departmentName: string;
+    territory: string;
+    message: string;
+    phoneDetails?: PhoneRecordDetails;
+} | null;
+
+export interface DeleteConfirmModalProps {
+    target: DeleteTarget;
+    onClose: () => void;
 }
